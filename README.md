@@ -18,7 +18,7 @@ A prescription from a local clinic is handwritten. Medicine strips are printed i
 
 - **Reads mixed uploads.** One dropzone takes prescription photos and report PDFs together and routes each to the right parser.
 - **Decodes the prescription.** Every brand resolves to its salt and strength from an offline index of 253,973 Indian brand names, so lookups work with no network.
-- **Checks clinically, deterministically.** The model never decides a conflict. Drug–drug interactions come from 244,489 DDInter pairs, plus duplicate-salt detection (two brands, same molecule), drug-versus-lab conflicts, and LASA (look-alike, sound-alike) warnings. Unit normalisation is strict: a value in `mg/dL` is never matched against a rule written in `g/L`, and urine markers never collide with serum ones.
+- **Checks clinically, deterministically.** The model never decides a conflict. Drug–drug interactions come from 137,511 unique DDInter pairs, plus duplicate-salt detection (two brands, same molecule), drug-versus-lab conflicts, and LASA (look-alike, sound-alike) warnings. Unit normalisation is strict: a value in `mg/dL` is never matched against a rule written in `g/L`, and urine markers never collide with serum ones.
 - **Compares prices.** Each medicine is priced against its Jan Aushadhi generic, with the rupee difference across the whole prescription.
 - **Reads it out loud.** Voice readout in Gujarati, Hindi or English through Sarvam, with browser speech as the fallback.
 - **Localises the report.** All 33 biomarkers, the tabs, the panels and the safety headers are translated, not just the labels.
@@ -66,7 +66,7 @@ bun run dev               # API on :4000, web on :5173
 
 `ANTHROPIC_API_KEY` is required for scanning. Without `LLAMA_CLOUD_API_KEY` it falls back to Claude's native PDF parsing; without `SARVAM_API_KEY` it falls back to browser speech. Search, pricing and the clinical engine work offline with no keys at all.
 
-**Data:** `data/raw/` is not committed. `bun run ingest` expects three sources there — `updated_indian_medicine_data.csv` (253,973 brands), `jan_aushadhi_products.json` (2,479 PMBJP generics) and `ddinter/*.csv` (244,489 interaction pairs). Both the CSV and the Jan Aushadhi catalogue are public.
+**Data:** `data/raw/` is not committed. `bun run ingest` expects three sources there — `updated_indian_medicine_data.csv` (253,973 brands), `jan_aushadhi_products.json` (2,479 PMBJP generics) and `ddinter/*.csv` (244,489 raw rows, deduplicated into 137,511 undirected pairs). Both the CSV and the Jan Aushadhi catalogue are public.
 
 ## Deploy
 
