@@ -1291,18 +1291,18 @@ export async function runClinicalEngine(input: ClinicalEngineInput): Promise<Cli
       if (!medHasAnyMolecule(med, rule.drugs)) continue;
 
       for (const { bio, spec } of bioRecords) {
-        const bioMatchNames = [
-          bio.name.toLowerCase(),
-          ...(spec ? [spec.canonicalName.toLowerCase(), ...spec.aliases.map((a) => a.toLowerCase())] : []),
-        ];
+        // Strictly match verified unit-compatible ICMR specs (never ratio/urine/unrelated substrings!)
+        if (!spec) continue;
+        const specNames = [spec.canonicalName.toLowerCase(), ...spec.aliases.map((a) => a.toLowerCase())];
         const markerMatches = rule.biomarkerMatch.some((target) => {
           const t = target.toLowerCase();
-          return bioMatchNames.some((bn) => bn === t || bn.includes(t));
+          return specNames.includes(t);
         });
         if (!markerMatches) continue;
 
+        const normalizedVal = normalizeValueForCriticalCheck(bio.value, bio.unit, spec);
         const triggered =
-          rule.operator === ">" ? bio.value > rule.threshold : bio.value < rule.threshold;
+          rule.operator === ">" ? normalizedVal > rule.threshold : normalizedVal < rule.threshold;
         if (!triggered) continue;
 
         const dedupeKey = `${rule.id}::${med.id}::${bio.id}`;
