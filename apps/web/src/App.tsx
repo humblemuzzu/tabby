@@ -19,6 +19,7 @@ import { JanAushadhiTab } from "./components/JanAushadhiTab";
 import { PillScheduleVoiceTab } from "./components/PillScheduleVoiceTab";
 import { Button, cx } from "./components/ui";
 import { workspaceTabs, type WorkspaceTab } from "./lib/sections";
+import { LAB_UI_COPY } from "./lib/i18n";
 
 type View = "home" | "upload";
 
@@ -266,7 +267,8 @@ function ResultsView({
   onTabChange: (t: WorkspaceTab) => void;
   onHome: () => void;
 }) {
-  const tabs = workspaceTabs(result);
+  const tabs = workspaceTabs(result, language);
+  const navCopy = LAB_UI_COPY[language] ?? LAB_UI_COPY.en;
   const jumpTo = (tab: WorkspaceTab) => {
     onTabChange(tab);
     document.getElementById("result-sections")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -275,9 +277,9 @@ function ResultsView({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 pb-6">
-        <Breadcrumb items={[{ label: "Home", onClick: onHome }, { label: result.caseLabel ?? "Your results" }]} />
+        <Breadcrumb items={[{ label: navCopy.home, onClick: onHome }, { label: result.caseLabel ?? navCopy.yourResults }]} />
         <Button variant="secondary" size="sm" onClick={onHome} className="no-print">
-          New check
+          {navCopy.newCheck}
         </Button>
       </div>
 
@@ -309,13 +311,18 @@ function ResultsView({
 
         <div className="mt-6">
           <Tabs.Content value="safety" className="focus:outline-none">
-            <SafetyAuditTab alerts={result.safetyAlerts} emergencyBanner={result.emergencyTriageBanner} />
+            <SafetyAuditTab alerts={result.safetyAlerts} emergencyBanner={result.emergencyTriageBanner} language={language} />
           </Tabs.Content>
           <Tabs.Content value="rx" className="focus:outline-none">
-            <RxDecoderTab medications={result.medications} />
+            <RxDecoderTab medications={result.medications} language={language} />
           </Tabs.Content>
           <Tabs.Content value="lab" className="focus:outline-none">
-            <BiomarkerXRayTab biomarkers={result.biomarkers} patterns={result.crossMarkerPatterns} />
+            <BiomarkerXRayTab
+              biomarkers={result.biomarkers}
+              patterns={result.crossMarkerPatterns}
+              language={language}
+              summary={result.summaries[language] ?? result.summaries.en}
+            />
           </Tabs.Content>
           <Tabs.Content value="savings" className="focus:outline-none">
             <JanAushadhiTab savings={result.savings} medications={result.medications} language={language} />

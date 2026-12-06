@@ -1,16 +1,47 @@
 import * as Accordion from "@radix-ui/react-accordion";
 import { ChevronDown, ExternalLink, ShieldCheck } from "lucide-react";
-import type { SafetyAlert } from "@tabby/shared";
-import { Badge, CATEGORY_LABEL, Card, Chip, EVIDENCE_LABEL, SEVERITY_LABEL, SEVERITY_RANK, SEVERITY_TONE, SectionHeading } from "./ui";
+import type { LanguageCode, SafetyAlert } from "@tabby/shared";
+import { Badge, CATEGORY_LABEL, Card, Chip, EVIDENCE_LABEL, SEVERITY_RANK, SEVERITY_TONE, SectionHeading } from "./ui";
+import { SEVERITY_LABELS } from "../lib/i18n";
 
 export interface SafetyAuditTabProps {
   alerts: SafetyAlert[];
   emergencyBanner: string | null;
+  language?: LanguageCode;
 }
 
-export function SafetyAuditTab({ alerts }: SafetyAuditTabProps) {
+const SAFETY_COPY: Record<
+  LanguageCode,
+  { emptyTitle: string; emptyDesc: string; title: string; seriousDesc: (n: number) => string; mildDesc: string }
+> = {
+  en: {
+    emptyTitle: "No clashes found",
+    emptyDesc: "We didn't find medicines that clash with each other or with your blood report. Keep taking them as prescribed.",
+    title: "Things to talk to your doctor about",
+    seriousDesc: (n) => `${n} of these ${n === 1 ? "is" : "are"} serious. Don't stop any medicine on your own, but call your doctor soon.`,
+    mildDesc: "None of these are urgent, but bring them up at your next visit.",
+  },
+  hi: {
+    emptyTitle: "कोई दवा टकराव नहीं मिला",
+    emptyDesc: "आपकी दवाइयों के बीच या ब्लड रिपोर्ट से कोई गंभीर टकराव नहीं मिला। डॉक्टर की सलाह अनुसार दवा जारी रखें।",
+    title: "अपने डॉक्टर से इन बातों पर चर्चा करें",
+    seriousDesc: (n) => `इनमें से ${n} गंभीर हैं। अपने आप कोई दवाई बंद न करें, लेकिन जल्द ही अपने डॉक्टर से बात करें।`,
+    mildDesc: "इनमें से कोई भी तुरंत खतरनाक नहीं है, लेकिन अगली मुलाकात में डॉक्टर से ज़रूर पूछें।",
+  },
+  gu: {
+    emptyTitle: "કોઈ દવાઓ વચ્ચે ટકરાવ મળ્યો નથી",
+    emptyDesc: "તમારી દવાઓ વચ્ચે કે બ્લડ રિપોર્ટ સાથે કોઈ ગંભીર ટકરાવ મળ્યો નથી. ડોક્ટરની સલાહ મુજબ દવા ચાલુ રાખો.",
+    title: "તમારા ડોક્ટર સાથે આ બાબતોની ચર્ચા કરો",
+    seriousDesc: (n) => `આમાંથી ${n} ગંભીર છે. જાતે કોઈ દવા બંધ ન કરશો, પણ વહેલી તકે તમારા ડોક્ટરને વાત કરો.`,
+    mildDesc: "આમાંથી કંઈ તાત્કાલિક જોખમી નથી, પણ આગલી મુલાકાતમાં ડોક્ટરને ચોક્કસ પૂછો.",
+  },
+};
+
+export function SafetyAuditTab({ alerts, language = "en" }: SafetyAuditTabProps) {
   const sorted = [...alerts].sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
   const serious = alerts.filter((a) => a.severity === "MAJOR").length;
+  const copy = SAFETY_COPY[language] ?? SAFETY_COPY.en;
+  const sevLabels = SEVERITY_LABELS[language] ?? SEVERITY_LABELS.en;
 
   if (sorted.length === 0) {
     return (
@@ -18,11 +49,8 @@ export function SafetyAuditTab({ alerts }: SafetyAuditTabProps) {
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-good-soft text-good">
           <ShieldCheck className="h-7 w-7" />
         </span>
-        <h2 className="mt-5 text-[28px] font-medium tracking-[-0.02em] text-ink">No clashes found</h2>
-        <p className="mt-2 max-w-md text-base text-ink-soft">
-          We didn&apos;t find medicines that clash with each other or with your blood report. Keep taking them as
-          prescribed.
-        </p>
+        <h2 className="mt-5 text-[28px] font-medium tracking-[-0.02em] text-ink">{copy.emptyTitle}</h2>
+        <p className="mt-2 max-w-md text-base text-ink-soft">{copy.emptyDesc}</p>
       </Card>
     );
   }
@@ -30,19 +58,15 @@ export function SafetyAuditTab({ alerts }: SafetyAuditTabProps) {
   return (
     <div className="space-y-6">
       <SectionHeading
-        title="Things to talk to your doctor about"
-        description={
-          serious > 0
-            ? `${serious} of these ${serious === 1 ? "is" : "are"} serious. Don't stop any medicine on your own, but call your doctor soon.`
-            : "None of these are urgent, but bring them up at your next visit."
-        }
+        title={copy.title}
+        description={serious > 0 ? copy.seriousDesc(serious) : copy.mildDesc}
       />
 
       <Accordion.Root type="multiple" className="space-y-3">
         {sorted.map((alert) => (
           <Card as="article" key={alert.id} className="p-6 sm:p-8">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={SEVERITY_TONE[alert.severity]}>{SEVERITY_LABEL[alert.severity]}</Badge>
+              <Badge tone={SEVERITY_TONE[alert.severity]}>{sevLabels[alert.severity]}</Badge>
               <span className="text-sm text-ink-muted">{CATEGORY_LABEL[alert.category]}</span>
             </div>
 

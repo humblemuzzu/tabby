@@ -107,7 +107,7 @@ export function Header({
                 <>
                   <Eyebrow className="mt-8 mb-2">Your results</Eyebrow>
                   <ul>
-                    {workspaceTabs(result).map((tab) => (
+                    {workspaceTabs(result, language).map((tab) => (
                       <li key={tab.value}>
                         <Dialog.Close asChild>
                           <button

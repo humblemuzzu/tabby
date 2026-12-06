@@ -1,10 +1,32 @@
 import { Lock } from "lucide-react";
-import type { DecodedMedication } from "@tabby/shared";
+import type { DecodedMedication, LanguageCode } from "@tabby/shared";
 import { Badge, Card, Chip, MEAL_LABEL, SectionHeading, formatSalt, type Tone } from "./ui";
 
 export interface RxDecoderTabProps {
   medications: DecodedMedication[];
+  language?: LanguageCode;
 }
+
+const RX_COPY: Record<LanguageCode, { emptyTitle: string; emptyDesc: string; title: string; desc: string }> = {
+  en: {
+    emptyTitle: "No prescription in this check",
+    emptyDesc: "Add a photo of the prescription to see every medicine explained.",
+    title: "Your medicines, explained",
+    desc: "What each one is, what's inside it and how to take it.",
+  },
+  hi: {
+    emptyTitle: "इस जांच में कोई पर्ची नहीं है",
+    emptyDesc: "हर दवाई को आसान भाषा में समझने के लिए पर्ची की फोटो जोड़ें।",
+    title: "आपकी दवाइयाँ, आसान शब्दों में",
+    desc: "हर दवाई किस काम आती है, उसमें कौन सा सॉल्ट है और इसे कैसे लेना है।",
+  },
+  gu: {
+    emptyTitle: "આ તપાસમાં કોઈ પ્રિસ્ક્રિપ્શન નથી",
+    emptyDesc: "દરેક દવાને સરળ ગુજરાતીમાં સમજવા માટે પ્રિસ્ક્રિપ્શનનો ફોટો ઉમેરો.",
+    title: "તમારી દવાઓ, સરળ શબ્દોમાં",
+    desc: "દરેક દવા શેના માટે છે, તેમાં કયો સોલ્ટ છે અને ક્યારે લેવી.",
+  },
+};
 
 function readability(confidence: number): { label: string; tone: Tone } {
   if (confidence >= 0.85) return { label: "Read clearly", tone: "good" };
@@ -24,24 +46,20 @@ function whenToTake(med: DecodedMedication): string {
   return text.charAt(0).toUpperCase() + text.slice(1) + (s.sos ? ", and when needed" : "");
 }
 
-export function RxDecoderTab({ medications }: RxDecoderTabProps) {
+export function RxDecoderTab({ medications, language = "en" }: RxDecoderTabProps) {
+  const copy = RX_COPY[language] ?? RX_COPY.en;
   if (medications.length === 0) {
     return (
       <Card className="px-8 py-16 text-center">
-        <h2 className="text-[28px] font-medium tracking-[-0.02em] text-ink">No prescription in this check</h2>
-        <p className="mx-auto mt-2 max-w-md text-base text-ink-soft">
-          Add a photo of the prescription to see every medicine explained.
-        </p>
+        <h2 className="text-[28px] font-medium tracking-[-0.02em] text-ink">{copy.emptyTitle}</h2>
+        <p className="mx-auto mt-2 max-w-md text-base text-ink-soft">{copy.emptyDesc}</p>
       </Card>
     );
   }
 
   return (
     <div className="space-y-6">
-      <SectionHeading
-        title="Your medicines, explained"
-        description="What each one is, what's inside it and how to take it."
-      />
+      <SectionHeading title={copy.title} description={copy.desc} />
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {medications.map((med) => {
