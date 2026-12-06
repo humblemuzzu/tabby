@@ -1,11 +1,11 @@
 // ============================================================================
-// MATRA — OpenFDA Drug Label Citation Fetcher
+// TABBY — OpenFDA Drug Label Citation Fetcher
 // Translates Indian INN names via INDIAN_TO_USAN_MAP (e.g. paracetamol ->
 // acetaminophen), queries OpenFDA drug/label.json with a 4s timeout, and
 // extracts clean boxed warnings, drug interactions, warnings & DailyMed URLs.
 // ============================================================================
 
-import { INDIAN_TO_USAN_MAP, type FdaCitation } from "@matra/shared";
+import { INDIAN_TO_USAN_MAP, type FdaCitation } from "@tabby/shared";
 
 const OPENFDA_LABEL_URL = "https://api.fda.gov/drug/label.json";
 const REQUEST_TIMEOUT_MS = 4_000;

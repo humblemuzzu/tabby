@@ -2,11 +2,11 @@ import {
   DEMO_CASES,
   type DbStatsResponse,
   type LanguageCode,
-  type MatraAnalysisResult,
+  type TabbyAnalysisResult,
   type MedicineSearchHit,
   type PatientContext,
   type TtsResponse,
-} from "@matra/shared";
+} from "@tabby/shared";
 
 const API_BASE = "";
 
@@ -63,13 +63,13 @@ export async function searchMedicines(
   return data.hits ?? data.results ?? data.items ?? [];
 }
 
-export async function fetchDemoCase(id: string): Promise<MatraAnalysisResult> {
+export async function fetchDemoCase(id: string): Promise<TabbyAnalysisResult> {
   try {
     const res = await fetch(`${API_BASE}/api/demo/${encodeURIComponent(id)}`, {
       headers: { Accept: "application/json" },
     });
     if (res.ok) {
-      return await parseJsonSafe<MatraAnalysisResult>(res);
+      return await parseJsonSafe<TabbyAnalysisResult>(res);
     }
   } catch {
     // Seamless offline fallback below
@@ -88,7 +88,7 @@ export async function analyzeDocuments(payload: {
   labFileBase64?: string;
   labMimeType?: string;
   patientContext: PatientContext;
-}): Promise<MatraAnalysisResult> {
+}): Promise<TabbyAnalysisResult> {
   const res = await fetch(`${API_BASE}/api/analyze`, {
     method: "POST",
     headers: {
@@ -111,7 +111,7 @@ export async function analyzeDocuments(payload: {
     throw new Error(errMessage);
   }
 
-  return parseJsonSafe<MatraAnalysisResult>(res);
+  return parseJsonSafe<TabbyAnalysisResult>(res);
 }
 
 export async function requestTts(

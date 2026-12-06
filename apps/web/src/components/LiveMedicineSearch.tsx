@@ -9,7 +9,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type { MedicineSearchHit } from "@matra/shared";
+import type { MedicineSearchHit } from "@tabby/shared";
 import { searchMedicines } from "../lib/api";
 
 export interface LiveMedicineSearchProps {

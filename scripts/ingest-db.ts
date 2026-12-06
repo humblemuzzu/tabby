@@ -1,10 +1,10 @@
 /**
- * MATRA — High-Speed Clinical SQLite FTS5 Ingestion Pipeline
+ * TABBY — High-Speed Clinical SQLite FTS5 Ingestion Pipeline
  * Compiles:
  *  1) 253,973 Indian Branded Medicines (updated_indian_medicine_data.csv)
  *  2)   2,479 Official PMBJP Jan Aushadhi Generics (jan_aushadhi_products.json)
  *  3) 244,489 Official DDInter Drug-Drug Interaction Pairs (ddinter/*.csv)
- * Into a single WAL-mode indexed SQLite database: data/matra.db
+ * Into a single WAL-mode indexed SQLite database: data/tabby.db
  */
 
 import { Database } from "bun:sqlite";
@@ -13,7 +13,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dir, "..");
 const RAW_DIR = path.join(ROOT, "data/raw");
-const DB_PATH = path.join(ROOT, "data/matra.db");
+const DB_PATH = path.join(ROOT, "data/tabby.db");
 
 function normalizeSaltKey(text: string): string {
   return text
@@ -85,7 +85,7 @@ function* parseCsvRows(content: string): Generator<string[]> {
 
 async function main() {
   const t0 = performance.now();
-  console.log("🧬 Matra Clinical Data Ingestion Starting...");
+  console.log("🧬 Tabby Clinical Data Ingestion Starting...");
 
   for (const suffix of ["", "-wal", "-shm"]) {
     if (existsSync(DB_PATH + suffix)) rmSync(DB_PATH + suffix);

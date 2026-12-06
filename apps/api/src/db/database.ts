@@ -2,25 +2,25 @@ import { Database } from "bun:sqlite";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-const FALLBACK_DB_PATH = "/Users/apple/Documents/muzz/matra/data/matra.db";
+const FALLBACK_DB_PATH = "/Users/apple/Documents/muzz/tabby/data/tabby.db";
 
 let dbInstance: Database | null = null;
 let resolvedDbPath: string | null = null;
 
 /**
- * Resolves the Matra SQLite clinical database path using the worktree-safe convention:
- * 1. process.env.MATRA_DB_PATH
- * 2. path.resolve(import.meta.dir, "../../../../data/matra.db")
- * 3. /Users/apple/Documents/muzz/matra/data/matra.db
+ * Resolves the Tabby SQLite clinical database path using the worktree-safe convention:
+ * 1. process.env.TABBY_DB_PATH
+ * 2. path.resolve(import.meta.dir, "../../../../data/tabby.db")
+ * 3. /Users/apple/Documents/muzz/tabby/data/tabby.db
  */
 export function resolveDbPath(): string {
   const candidates: string[] = [];
 
-  if (process.env.MATRA_DB_PATH && process.env.MATRA_DB_PATH.trim().length > 0) {
-    candidates.push(path.resolve(process.env.MATRA_DB_PATH.trim()));
+  if (process.env.TABBY_DB_PATH && process.env.TABBY_DB_PATH.trim().length > 0) {
+    candidates.push(path.resolve(process.env.TABBY_DB_PATH.trim()));
   }
 
-  candidates.push(path.resolve(import.meta.dir, "../../../../data/matra.db"));
+  candidates.push(path.resolve(import.meta.dir, "../../../../data/tabby.db"));
   candidates.push(FALLBACK_DB_PATH);
 
   for (const candidate of candidates) {
@@ -30,7 +30,7 @@ export function resolveDbPath(): string {
   }
 
   throw new Error(
-    `Matra SQLite database (matra.db) not found. Checked: ${candidates.join(", ")}`
+    `Tabby SQLite database (tabby.db) not found. Checked: ${candidates.join(", ")}`
   );
 }
 

@@ -640,8 +640,8 @@ export function runClinicalEngine(input: ClinicalEngineInput): ClinicalEngineOut
         severity: "MAJOR",
         title: `Unclear Handwriting Locked Out of Schedule: "${raw.brandName}"`,
         involvedItems: [raw.brandName || raw.rawText],
-        mechanism: `OCR confidence was ${Math.round(raw.confidence * 100)}% (below Matra's 65% NABH clinical safety threshold). To prevent Look-Alike Sound-Alike (LASA) dispensing errors, this item was automatically excluded from your daily pill schedule.`,
-        patientExplanation: `The handwriting for "${raw.brandName}" could not be read with high certainty. Matra refused to place it in your daily schedule — please confirm the exact medicine strip with your pharmacist or doctor before taking it.`,
+        mechanism: `OCR confidence was ${Math.round(raw.confidence * 100)}% (below Tabby's 65% NABH clinical safety threshold). To prevent Look-Alike Sound-Alike (LASA) dispensing errors, this item was automatically excluded from your daily pill schedule.`,
+        patientExplanation: `The handwriting for "${raw.brandName}" could not be read with high certainty. Tabby refused to place it in your daily schedule — please confirm the exact medicine strip with your pharmacist or doctor before taking it.`,
         doctorQuestion: `Could you please confirm the exact medicine name, active salt, and dosage written as "${raw.rawText}"?`,
         evidenceSource: "NABH_LASA",
         fdaVerified: false,
@@ -822,7 +822,7 @@ export function runClinicalEngine(input: ClinicalEngineInput): ClinicalEngineOut
         recB.med.scheduleSlots.earlyMorningEmpty = 0;
         recB.med.scheduleSlots.morningAfterFood = 0;
         recB.med.scheduleSlots.afternoon = Math.max(1, recB.med.scheduleSlots.afternoon || binderMorningCount);
-        recB.med.timingRule = `AUTO-SPACED TO AFTERNOON (After Lunch) by Matra so it stays at least 4 hours away from ${recA.med.brandName}!`;
+        recB.med.timingRule = `AUTO-SPACED TO AFTERNOON (After Lunch) by Tabby so it stays at least 4 hours away from ${recA.med.brandName}!`;
 
         const fdaInfo = findFdaCitationForMeds(recA.med, recB.med);
         safetyAlerts.push({
@@ -833,7 +833,7 @@ export function runClinicalEngine(input: ClinicalEngineInput): ClinicalEngineOut
           involvedItems: [recA.med.brandName, recB.med.brandName],
           mechanism:
             "Divalent/trivalent cations (Calcium, Iron, Aluminum/Magnesium antacids) chelate Levothyroxine in the GI tract, reducing hormone absorption by up to 50%.",
-          patientExplanation: `${recA.med.brandName} and ${recB.med.brandName} were both scheduled in the morning. Taking them close together blocks your thyroid medicine from absorbing. Matra automatically shifted ${recB.med.brandName} to Afternoon (After Lunch) to keep a safe 4-hour separation!`,
+          patientExplanation: `${recA.med.brandName} and ${recB.med.brandName} were both scheduled in the morning. Taking them close together blocks your thyroid medicine from absorbing. Tabby automatically shifted ${recB.med.brandName} to Afternoon (After Lunch) to keep a safe 4-hour separation!`,
           doctorQuestion: `Confirming I should take ${recA.med.brandName} early morning on an empty stomach and keep ${recB.med.brandName} at least 4 hours later after lunch.`,
           evidenceSource: fdaInfo.fdaVerified ? "OpenFDA" : "IndianClinicalRule",
           fdaVerified: fdaInfo.fdaVerified,
@@ -886,7 +886,7 @@ export function runClinicalEngine(input: ClinicalEngineInput): ClinicalEngineOut
       }
 
       if (shifted) {
-        recB.med.timingRule = `AUTO-SPACED by Matra (${shiftDesc} from ${recA.med.brandName}).`;
+        recB.med.timingRule = `AUTO-SPACED by Tabby (${shiftDesc} from ${recA.med.brandName}).`;
         const fdaInfo = findFdaCitationForMeds(recA.med, recB.med);
         safetyAlerts.push({
           id: nextAlertId(),
@@ -896,7 +896,7 @@ export function runClinicalEngine(input: ClinicalEngineInput): ClinicalEngineOut
           involvedItems: [recA.med.brandName, recB.med.brandName],
           mechanism:
             "Metal cations (Calcium, Iron, Zinc, antacids) chelate fluoroquinolones and tetracyclines into non-absorbable complexes, causing treatment failure.",
-          patientExplanation: `Taking ${recB.med.brandName} at the same time as ${recA.med.brandName} prevents the antibiotic from entering your bloodstream. Matra automatically ${shiftDesc}.`,
+          patientExplanation: `Taking ${recB.med.brandName} at the same time as ${recA.med.brandName} prevents the antibiotic from entering your bloodstream. Tabby automatically ${shiftDesc}.`,
           doctorQuestion: `Confirming I should keep a strict 2-hour gap between ${recA.med.brandName} and ${recB.med.brandName} (or dairy/antacids).`,
           evidenceSource: fdaInfo.fdaVerified ? "OpenFDA" : "IndianClinicalRule",
           fdaVerified: fdaInfo.fdaVerified,

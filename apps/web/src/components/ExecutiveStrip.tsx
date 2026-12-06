@@ -8,10 +8,10 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
-import type { MatraAnalysisResult } from "@matra/shared";
+import type { TabbyAnalysisResult } from "@tabby/shared";
 
 export interface ExecutiveStripProps {
-  result: MatraAnalysisResult;
+  result: TabbyAnalysisResult;
 }
 
 function formatInr(amount: number): string {

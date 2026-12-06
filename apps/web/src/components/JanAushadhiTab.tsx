@@ -13,7 +13,7 @@ import type {
   DecodedMedication,
   GenericSavingsSummary,
   LanguageCode,
-} from "@matra/shared";
+} from "@tabby/shared";
 import { PharmacistCardModal } from "./PharmacistCardModal";
 
 interface JanAushadhiTabProps {

@@ -6,12 +6,12 @@
       "name": "matra",
     },
     "apps/api": {
-      "name": "@matra/api",
+      "name": "@tabby/api",
       "version": "1.0.0",
       "dependencies": {
         "@anthropic-ai/sdk": "^0.39.0",
         "@elysiajs/cors": "^1.2.0",
-        "@matra/shared": "workspace:*",
+        "@tabby/shared": "workspace:*",
         "elysia": "^1.2.0",
       },
       "devDependencies": {
@@ -20,14 +20,14 @@
       },
     },
     "apps/web": {
-      "name": "@matra/web",
+      "name": "@tabby/web",
       "version": "1.0.0",
       "dependencies": {
-        "@matra/shared": "workspace:*",
         "@radix-ui/react-accordion": "^1.2.2",
         "@radix-ui/react-dialog": "^1.1.4",
         "@radix-ui/react-tabs": "^1.1.2",
         "@radix-ui/react-tooltip": "^1.1.6",
+        "@tabby/shared": "workspace:*",
         "lucide-react": "^0.474.0",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
@@ -43,7 +43,7 @@
       },
     },
     "packages/shared": {
-      "name": "@matra/shared",
+      "name": "@tabby/shared",
       "version": "1.0.0",
     },
   },
@@ -162,12 +162,6 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@matra/api": ["@matra/api@workspace:apps/api"],
-
-    "@matra/shared": ["@matra/shared@workspace:packages/shared"],
-
-    "@matra/web": ["@matra/web@workspace:apps/web"],
-
     "@radix-ui/env-check": ["@radix-ui/env-check@0.0.2", "", {}, "sha512-5eEzhiA55VIUnlnNZJHIzfeieB5+5h6+RBwaIaX+29S3GDO/eSEBI1vPFGH1xIOFGgxhzuiaWbvEPBiYZvqkQQ=="],
 
     "@radix-ui/primitive": ["@radix-ui/primitive@1.2.1", "", { "dependencies": { "@radix-ui/env-check": "0.0.2" } }, "sha512-qvhGhQS6TNRAyaYT9nfZukkmGefcJm6zy37ODd1TERc1VKf3Lw8W9p8hTR6DhISzWcBlYAYeyYqudpBTHCcf+w=="],
@@ -285,6 +279,12 @@
     "@rollup/rollup-win32-x64-msvc": ["@rollup/rollup-win32-x64-msvc@4.70.0", "", { "os": "win32", "cpu": "x64" }, "sha512-ejNOwS5znjb+RDwxFUs5TEbegNKJKdjOIshIdfkrOwCFnbkANohWViT/7b3FNNimvaW13eevzrzFZrmBJ2IPIg=="],
 
     "@sinclair/typebox": ["@sinclair/typebox@0.34.52", "", {}, "sha512-XiMQh7qqVlxZzcVD+kkGMNGMzcTrDMLWI7S4x7z1MkCkbDPrekpZXEUK0eZqZFMuHQg2a2DZOcDIh9o5v3Gonw=="],
+
+    "@tabby/api": ["@tabby/api@workspace:apps/api"],
+
+    "@tabby/shared": ["@tabby/shared@workspace:packages/shared"],
+
+    "@tabby/web": ["@tabby/web@workspace:apps/web"],
 
     "@tailwindcss/node": ["@tailwindcss/node@4.3.5", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "enhanced-resolve": "^5.24.5", "jiti": "^2.7.0", "lightningcss": "1.33.0", "magic-string": "^1.1.0", "source-map-js": "^1.2.1", "tailwindcss": "4.3.5" } }, "sha512-yT53FzV4ke0cr/BguDxhWMpm5MJu1O2muzk+tKw6lKHjODAsYArBbWwFbJiaksfzFv1tpkO9QHGzmfs1hJT66g=="],
 

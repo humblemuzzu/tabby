@@ -1,10 +1,10 @@
 // ============================================================================
-// MATRA — NIH RxNorm Molecule -> RxCUI Normalizer
+// TABBY — NIH RxNorm Molecule -> RxCUI Normalizer
 // Maps Indian INN salt names via INDIAN_TO_USAN_MAP and resolves canonical
 // RxCUI identifiers from the free NLM RxNav REST API with 3.5s timeout.
 // ============================================================================
 
-import { INDIAN_TO_USAN_MAP } from "@matra/shared";
+import { INDIAN_TO_USAN_MAP } from "@tabby/shared";
 
 const RXNAV_BASE = "https://rxnav.nlm.nih.gov/REST";
 const REQUEST_TIMEOUT_MS = 3_500;

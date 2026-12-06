@@ -1,6 +1,6 @@
-# RxXray — Comprehensive Research Dossier, Problem Statement, Clinical Architecture & Hackathon Master Blueprint
+# Tabby — Comprehensive Research Dossier, Problem Statement, Clinical Architecture & Hackathon Master Blueprint
 
-> **Project Name:** **RxXray** — *Prescription, Blood Report & Medicine Cost Decoder for India*  
+> **Project Name:** **Tabby** — *Prescription, Blood Report & Medicine Cost Decoder for India*  
 > **Event:** GIFT City Gandhinagar | Claude Code Build Day (6 Dec 2026)  
 > **Recommended Track:** 🛠️ **Everyday** *(Solves a massive real problem in daily Indian life)* — with 🚀 **Breakthrough** technical depth *(Hybrid Multimodal Vision + Deterministic Clinical Verification + Cross-Document Drug-Lab Reasoning)*  
 > **Inspired By Global 2026 Anthropic Winners:** **MedKit** (*1st Place, Built with Opus 4.7*), **PostVisit.ai** (*3rd Place, Built with Opus 4.6 — 3.5M+ views*), and **CrossBeam** (*1st Place, Built with Opus 4.6*)  
@@ -26,12 +26,12 @@
 # Part 1: Executive Summary & Hackathon Strategic Positioning
 
 ## 1.1 The One-Sentence Pitch
-**RxXray turns any messy handwritten Indian doctor's prescription and blood test PDF into a verified drug-interaction safety check, a Jan Aushadhi generic savings calculator (cutting medicine bills by 50%–90%), and a parent-friendly daily pill schedule spoken aloud in Hindi, Gujarati, and English.**
+**Tabby turns any messy handwritten Indian doctor's prescription and blood test PDF into a verified drug-interaction safety check, a Jan Aushadhi generic savings calculator (cutting medicine bills by 50%–90%), and a parent-friendly daily pill schedule spoken aloud in Hindi, Gujarati, and English.**
 
 ## 1.2 The 30-Second Elevator Pitch
 Every day in India, millions of patients walk out of a clinic holding an unreadable handwritten prescription and a 12-page pathology report. They cannot read the medicine names, do not know if two prescribed or OTC pills dangerously clash, cannot interpret abnormal blood biomarkers, and end up paying 5x–10x more for branded drugs when identical WHO-GMP certified generic salts sit right down the street at one of India's 20,500+ Jan Aushadhi Kendras.
 
-**RxXray** fixes the entire post-clinic gap in 15 seconds. Upload a photo of a handwritten prescription and/or a blood report PDF. Our hybrid pipeline combines multimodal vision decoding with deterministic clinical databases (NIH RxNorm, OpenFDA drug labels, DDInter interaction rules, ICMR/NABL reference ranges, and PMBJP Jan Aushadhi pricing) to:
+**Tabby** fixes the entire post-clinic gap in 15 seconds. Upload a photo of a handwritten prescription and/or a blood report PDF. Our hybrid pipeline combines multimodal vision decoding with deterministic clinical databases (NIH RxNorm, OpenFDA drug labels, DDInter interaction rules, ICMR/NABL reference ranges, and PMBJP Jan Aushadhi pricing) to:
 1. **Decode messy Indian prescriptions** (including `1-0-1`, `BD`, `TDS`, `HS`, `AC/PC` shorthand) with per-field confidence flags and NABH Look-Alike Sound-Alike (LASA) safety warnings.
 2. **Cross-check safety across drugs AND lab results** — catching dangerous drug-drug interactions, silent duplicate active salts (e.g., hidden Paracetamol across two tablets), and drug-lab contraindications (e.g., Metformin prescribed alongside elevated Serum Creatinine).
 3. **Slash medicine bills by 50%–90%** by mapping every branded drug to its exact chemical salt and official Jan Aushadhi generic MRP, complete with a printable/WhatsApp-ready **"Ask Your Pharmacist" card**.
@@ -42,12 +42,12 @@ Every day in India, millions of patients walk out of a clinic holding an unreada
 ### Alignment with the Event's 3 Tracks & Judging Criteria
 From the official event repository (`2026-gift-city-gandhinagar-claude-code-build-day-gift-city`), the Build Day evaluates teams on pushing **Claude Fable 5.2** and **Claude Code** beyond trivial wrappers across three tracks:
 - **🛠️ Everyday (Primary Track Fit):** Tests *reliability, tool use, and fit into real workflows*. Every single judge, organiser, and attendee in GIFT City has either personally struggled to read a prescription, tried to decode a parent's blood test PDF on WhatsApp, or overpaid at a pharmacy. The emotional recognition is instantaneous.
-- **🚀 Breakthrough (Technical Flex):** Tests *reasoning, long context, and agentic depth*. RxXray is NOT a single LLM prompt wrapping a chat box. It runs a **multi-stage hybrid clinical verification pipeline**: vision extraction → fuzzy Indian brand-to-salt linking → NIH RxNorm normalization → OpenFDA label & local clinical DDI verification → cross-document Drug-vs-Lab synthesis → Jan Aushadhi price arbitrage → multilingual Indic voice generation.
+- **🚀 Breakthrough (Technical Flex):** Tests *reasoning, long context, and agentic depth*. Tabby is NOT a single LLM prompt wrapping a chat box. It runs a **multi-stage hybrid clinical verification pipeline**: vision extraction → fuzzy Indian brand-to-salt linking → NIH RxNorm normalization → OpenFDA label & local clinical DDI verification → cross-document Drug-vs-Lab synthesis → Jan Aushadhi price arbitrage → multilingual Indic voice generation.
 
 ### Proven Global 2026 Anthropic / SF Hackathon Winning DNA
 Analysis of Anthropic's flagship 2026 global & San Francisco hackathons (*Built with Opus 4.6*, *Built with Opus 4.7*, *Opus 4.8 SF Build Day*, and *YC SF AI Hackathons*) reveals an unmistakable winning blueprint:
 
-| 2026 Global Winner | Event | Core Winning Mechanic | How RxXray Applies & Elevates It |
+| 2026 Global Winner | Event | Core Winning Mechanic | How Tabby Applies & Elevates It |
 | :--- | :--- | :--- | :--- |
 | **CrossBeam** *(1st Place)* | Built with Opus 4.6 (Anthropic x Cerebral Valley) | Messy visual document (blueprints + rejection letters) → cross-referenced against real government regulatory codes → instant structured action packet | Messy handwritten prescription + lab PDF → cross-referenced against OpenFDA, RxNorm, ICMR ranges & PMBJP Jan Aushadhi MRP → instant clinical & savings action packet |
 | **MedKit** *(1st Place)* | Built with Opus 4.7 (Anthropic x Cerebral Valley) | High-trust clinical reasoning graded against published official guidelines (NICE/ESC/AHA) + voice-first UX | Clinical interpretation grounded in ICMR/NABL reference intervals + deterministic DDI screening + native Hindi/Gujarati/English voice companion |
@@ -55,11 +55,11 @@ Analysis of Anthropic's flagship 2026 global & San Francisco hackathons (*Built 
 | **Wrench Board** *(2nd Place)* | Built with Opus 4.7 | High-res visual inspection of complex real-world artifacts with confidence highlighting | Per-drug visual confidence scoring + NABH Tall-Man Lettering warnings for illegible Look-Alike Sound-Alike (LASA) drug names |
 
 ## 1.4 The Five Core Innovation Pillars
-1. **Cross-Document Clinical Intelligence (Rx + Lab Fusion):** Most apps read *either* a prescription *or* a blood report in isolation. RxXray ingests **both together** to catch critical cross-document conflicts — such as a patient prescribed *Metformin* whose blood report shows elevated *Serum Creatinine (1.9 mg/dL)*, or a patient on *Atorvastatin* showing elevated *SGPT/ALT (115 U/L)*, or an anemic patient (*Hb 9.2 g/dL, MCV 108 fL*) whose Vitamin B12 deficiency is missed.
-2. **Deterministic Anti-Hallucination Safety Layer:** Never trust raw LLM output alone for medicine safety. RxXray pairs Vision LLM extraction with a deterministic Indian Drug & Salt Normalization Engine, a curated high-risk Indian DDI database, NIH RxNorm concept resolution, and live OpenFDA official label citations — plus hard confidence locks that refuse to guess when handwriting is illegible.
-3. **Unconflicted Financial Transparency (The Jan Aushadhi Wedge):** Existing e-pharmacy apps (Tata 1mg, PharmEasy, Apollo 24/7) make their highest margins selling branded generics. RxXray has zero pharmacy conflict of interest — it transparently exposes the exact chemical salt and official government **PMBJP Jan Aushadhi MRP**, showing exact monthly and annual ₹ savings.
+1. **Cross-Document Clinical Intelligence (Rx + Lab Fusion):** Most apps read *either* a prescription *or* a blood report in isolation. Tabby ingests **both together** to catch critical cross-document conflicts — such as a patient prescribed *Metformin* whose blood report shows elevated *Serum Creatinine (1.9 mg/dL)*, or a patient on *Atorvastatin* showing elevated *SGPT/ALT (115 U/L)*, or an anemic patient (*Hb 9.2 g/dL, MCV 108 fL*) whose Vitamin B12 deficiency is missed.
+2. **Deterministic Anti-Hallucination Safety Layer:** Never trust raw LLM output alone for medicine safety. Tabby pairs Vision LLM extraction with a deterministic Indian Drug & Salt Normalization Engine, a curated high-risk Indian DDI database, NIH RxNorm concept resolution, and live OpenFDA official label citations — plus hard confidence locks that refuse to guess when handwriting is illegible.
+3. **Unconflicted Financial Transparency (The Jan Aushadhi Wedge):** Existing e-pharmacy apps (Tata 1mg, PharmEasy, Apollo 24/7) make their highest margins selling branded generics. Tabby has zero pharmacy conflict of interest — it transparently exposes the exact chemical salt and official government **PMBJP Jan Aushadhi MRP**, showing exact monthly and annual ₹ savings.
 4. **Zero-Friction Multilingual Elder UX (Hindi + Gujarati + English):** Built in GIFT City, Gandhinagar — speaking clear, natural **Gujarati** and **Hindi** (including natural Hinglish/Gujlish phrasing) transforms a terrifying 12-page English medical PDF into a calm 60-second audio brief any parent or grandparent can listen to on WhatsApp.
-5. **Doctor-Respecting Clinical Collaboration:** RxXray explicitly never tells patients to stop or change medications unilaterally. Instead, it equips them with a crisp **"5 Questions for Your Next Doctor Visit"** card and a **"Pharmacist Salt Verification Card"** — elevating the doctor-patient relationship rather than fighting it.
+5. **Doctor-Respecting Clinical Collaboration:** Tabby explicitly never tells patients to stop or change medications unilaterally. Instead, it equips them with a crisp **"5 Questions for Your Next Doctor Visit"** card and a **"Pharmacist Salt Verification Card"** — elevating the doctor-patient relationship rather than fighting it.
 
 ---
 
@@ -113,7 +113,7 @@ Meanwhile, the Government of India's **Pradhan Mantri Bhartiya Janaushadhi Pariy
 
 > **The Chronic Family Math:** A typical Indian senior citizen managing Type 2 Diabetes + Hypertension + Cholesterol + Acidity (Metformin + Glimepiride + Telmisartan + Amlodipine + Atorvastatin + Pantoprazole) spends roughly **₹2,500–₹4,200/month** on branded strips (**₹30,000–₹50,000/year**). Switching to exact identical Jan Aushadhi salts drops that bill to roughly **₹250–₹550/month** (**₹3,000–₹6,600/year**) — saving **₹25,000–₹43,000+ every single year** for one household!
 
-**Why don't families switch today?** Because their prescription says *"Telma-AM, Glycomet-GP2, Storvas-10, Pan-D"* in illegible cursive — NOT *"Telmisartan 40mg + Amlodipine 5mg"*. Without decoding the handwriting into exact salts and strengths, ordinary citizens literally cannot ask a Jan Aushadhi Kendra for the equivalent medicine. **RxXray breaks this exact bottleneck.**
+**Why don't families switch today?** Because their prescription says *"Telma-AM, Glycomet-GP2, Storvas-10, Pan-D"* in illegible cursive — NOT *"Telmisartan 40mg + Amlodipine 5mg"*. Without decoding the handwriting into exact salts and strengths, ordinary citizens literally cannot ask a Jan Aushadhi Kendra for the equivalent medicine. **Tabby breaks this exact bottleneck.**
 
 ## 2.3 India's Silent Diagnostic & Chronic Disease Epidemic
 
@@ -164,22 +164,22 @@ In India, patients with chronic conditions rarely have a single unified Electron
 ### Persona 1: Rameshbhai Patel (62, Retired Bank Officer, Gandhinagar)
 - **Context:** Manages Type 2 Diabetes, High BP, and high cholesterol. Sees 2 separate specialists; takes 6 tablets daily.
 - **Pain Points:** Cannot read the doctor's scrawl; mixes up which tablet is before vs. after breakfast; spends ₹3,600/month at the neighborhood chemist; gets terrified by bold numbers in his Thyrocare blood test PDF.
-- **How RxXray Helps:** His son snaps a photo of his prescription + uploads his blood test PDF. RxXray plays a **calm Gujarati voice summary**, prints a visual Morning/Afternoon/Night pill chart, warns that his *Shelcal* shouldn't be taken with his thyroid pill, and shows how switching to Jan Aushadhi cuts his bill from ₹3,600 to ₹420/month.
+- **How Tabby Helps:** His son snaps a photo of his prescription + uploads his blood test PDF. Tabby plays a **calm Gujarati voice summary**, prints a visual Morning/Afternoon/Night pill chart, warns that his *Shelcal* shouldn't be taken with his thyroid pill, and shows how switching to Jan Aushadhi cuts his bill from ₹3,600 to ₹420/month.
 
 ### Persona 2: Priya Sharma (27, Software Engineer in GIFT City / Bengaluru)
 - **Context:** Lives away from her parents in Jaipur/Surat. Every month her mom forwards blurry WhatsApp photos of doctor prescriptions and 15-page lab PDFs asking *"Beta dekh ke bata sab theek hai kya?"*
 - **Pain Points:** Googling abnormal lab values triggers WebMD cancer panic; she doesn't know if her mom's new orthopedic painkiller clashes with her dad's cardiac Ecosprin/Clopidogrel.
-- **How RxXray Helps:** Drops the WhatsApp image + PDF into RxXray → gets an instant evidence-backed safety audit, catches the NSAID + Clopidogrel bleed warning, and forwards a clean **Hindi/Gujarati voice note + pill card** straight back to her mom on WhatsApp.
+- **How Tabby Helps:** Drops the WhatsApp image + PDF into Tabby → gets an instant evidence-backed safety audit, catches the NSAID + Clopidogrel bleed warning, and forwards a clean **Hindi/Gujarati voice note + pill card** straight back to her mom on WhatsApp.
 
 ### Persona 3: Aarav Mehta (31, Startup Employee, Ahmedabad)
 - **Context:** Just got his annual corporate full-body checkup (65 parameters). Feels tired all the time.
 - **Pain Points:** Sees Vitamin D at `11.4 ng/mL`, B12 at `142 pg/mL`, Triglycerides at `218 mg/dL`, HbA1c at `5.9%`, SGPT at `68 U/L` — no idea which ones are urgent vs. lifestyle-fixable or what they mean together.
-- **How RxXray Helps:** Cross-biomarker synthesizer connects the dots (*Prediabetes + High Triglycerides + Mildly Elevated SGPT = Early Fatty Liver / Metabolic Syndrome signal + Severe Vitamin D & B12 deficiency explaining fatigue*) and generates 5 focused questions for his physician.
+- **How Tabby Helps:** Cross-biomarker synthesizer connects the dots (*Prediabetes + High Triglycerides + Mildly Elevated SGPT = Early Fatty Liver / Metabolic Syndrome signal + Severe Vitamin D & B12 deficiency explaining fatigue*) and generates 5 focused questions for his physician.
 
 ### Persona 4: Sunita Devi (48, Homemaker, Tier-2 Gujarat)
 - **Context:** Prescribed 4 branded drugs for joint pain, acidity, and fever at a local private clinic; chemist bill is ₹1,180.
 - **Pain Points:** Doesn't realize two of her tablets both contain Paracetamol, and doesn't know the exact generic names to ask for at the nearby Jan Aushadhi Kendra.
-- **How RxXray Helps:** Instantly flags the duplicate Paracetamol overdose risk and generates a clean **"Pharmacist Salt Card"** showing exact generic molecules + Jan Aushadhi prices (~₹190 total).
+- **How Tabby Helps:** Instantly flags the duplicate Paracetamol overdose risk and generates a clean **"Pharmacist Salt Card"** showing exact generic molecules + Jan Aushadhi prices (~₹190 total).
 
 ---
 
@@ -220,7 +220,7 @@ In India, patients with chronic conditions rarely have a single unified Electron
 
 ## 3.2 Ten-Dimension Competitor Matrix
 
-| Capability | Tata 1mg | Eka Care | August AI | NirogGyan | PostVisit.ai (US) | **RxXray (Ours)** |
+| Capability | Tata 1mg | Eka Care | August AI | NirogGyan | PostVisit.ai (US) | **Tabby (Ours)** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | Handwritten Indian Rx Decoding (`1-0-1`, brands) | Partial | Partial | Text chat | No | US digital only | **Yes (Vision + Fuzzy Indian DB)** |
 | Per-Drug Confidence & NABH LASA Risk Flagging | No | No | No | No | No | **Yes (Tall-Man Lettering + Lock)** |
@@ -244,7 +244,7 @@ No existing product in India unites **all four post-clinic pillars** in a single
 
 # Part 4: Complete Product Solution & Feature Specification
 
-RxXray is engineered as a **six-module clinical intelligence workspace** — deliberately avoiding generic chatbot UX in favor of structured, interactive, evidence-backed visual cards that both a 27-year-old software engineer and a 65-year-old parent can understand instantly.
+Tabby is engineered as a **six-module clinical intelligence workspace** — deliberately avoiding generic chatbot UX in favor of structured, interactive, evidence-backed visual cards that both a 27-year-old software engineer and a 65-year-old parent can understand instantly.
 
 ---
 
@@ -267,21 +267,21 @@ Indian prescription pads suffer from harsh shadows, yellow paper tint, faded blu
 
 ## 4.2 Module 2 — Indian Prescription Shorthand & Brand-to-Salt Decoder
 
-### Why Standard OCR Fails & How RxXray Solves It
-Traditional OCR (Tesseract/EasyOCR) scores under 30% exact word match on handwritten prescriptions because it reads isolated strokes without pharmacological context. RxXray uses a **3-Pass Hybrid Decoding Engine**:
+### Why Standard OCR Fails & How Tabby Solves It
+Traditional OCR (Tesseract/EasyOCR) scores under 30% exact word match on handwritten prescriptions because it reads isolated strokes without pharmacological context. Tabby uses a **3-Pass Hybrid Decoding Engine**:
 1. **Pass 1 — Constrained Clinical Vision Extraction (Claude Vision):** Extracts every line item as structured JSON (`raw_written_text`, `suspected_brand`, `dosage_strength`, `form`, `frequency_raw`, `duration_raw`, `timing_instruction`, `vision_confidence_0_to_1`, `visual_ambiguity_notes`).
 2. **Pass 2 — Deterministic Indian Brand-to-Salt Fuzzy Linking:** Matches `suspected_brand` using Levenshtein + phonetic Soundex/Metaphone scoring against the local **Indian Medicine & Salt Dictionary** (derived from `Indian-Medicine-Dataset` + PMBJP catalog), snapping `"Augmentin 625"` → `Amoxicillin 500 mg + Clavulanic Acid 125 mg`, `"Pan-D"` → `Pantoprazole 40 mg + Domperidone 30 mg`, `"Glycomet-GP 2"` → `Glimepiride 2 mg + Metformin 500 mg SR`.
 3. **Pass 3 — Confidence Lock & NABH LASA Guardrail:**
    - **High Confidence (≥ 0.85):** Green Verified Badge with linked RxCUI / chemical salt.
    - **Medium Confidence (0.65 – 0.84):** Amber *"Verify Spelling With Pharmacist"* badge showing the top 2 phonetic candidates.
    - **Low Confidence (< 0.65):** Red **Safety Lock** — refuses to auto-populate schedule until user confirms or checks with the pharmacist, explicitly displaying: *"Handwriting unclear here. Never guess a dosage — confirm with your doctor or pharmacist."*
-   - **LASA Alert Trigger:** If a decoded drug appears in India's NABH Look-Alike Sound-Alike registry (e.g., *Daonil*, *Humalog*, *Lasix*, *Metoprolol*, *Clozapine*), RxXray automatically renders **Tall-Man Lettering** (e.g., `hydrALAZINE` vs `hydrOXYIZINE`, `glipiZIDE` vs `glyBURIDE`) and reminds the patient to double-check the exact strip printed label at the pharmacy.
+   - **LASA Alert Trigger:** If a decoded drug appears in India's NABH Look-Alike Sound-Alike registry (e.g., *Daonil*, *Humalog*, *Lasix*, *Metoprolol*, *Clozapine*), Tabby automatically renders **Tall-Man Lettering** (e.g., `hydrALAZINE` vs `hydrOXYIZINE`, `glipiZIDE` vs `glyBURIDE`) and reminds the patient to double-check the exact strip printed label at the pharmacy.
 
 ---
 
 ## 4.3 Module 3 — Clinical Biomarker X-Ray & Cross-Marker Synthesis Engine
 
-Instead of dumping a wall of 60 numbers, RxXray organizes extracted pathology results into **7 Color-Coded Organ System Cards** (*Blood/CBC, Sugar/Diabetes, Heart/Lipids, Liver/LFT, Kidney/KFT, Thyroid, Vitamins & Minerals*):
+Instead of dumping a wall of 60 numbers, Tabby organizes extracted pathology results into **7 Color-Coded Organ System Cards** (*Blood/CBC, Sugar/Diabetes, Heart/Lipids, Liver/LFT, Kidney/KFT, Thyroid, Vitamins & Minerals*):
 
 ### Visual Biomarker Range Bar
 Every single test parameter renders on an intuitive horizontal spectrum bar:
@@ -290,7 +290,7 @@ Every single test parameter renders on an intuitive horizontal spectrum bar:
 - Shows a plain-English 1-line explanation (*"HbA1c measures your average blood sugar over the last 3 months — not just today's fasting reading"*).
 
 ### Cross-Marker Clinical Pattern Synthesis (The "Connect-the-Dots" Intelligence)
-Individual abnormal lab values rarely exist in isolation. RxXray executes deterministic clinical pattern rules across multiple biomarkers simultaneously:
+Individual abnormal lab values rarely exist in isolation. Tabby executes deterministic clinical pattern rules across multiple biomarkers simultaneously:
 
 | Pattern Name | Biomarker Trigger Combination | Plain-English Patient Synthesis |
 | :--- | :--- | :--- |
@@ -306,7 +306,7 @@ Individual abnormal lab values rarely exist in isolation. RxXray executes determ
 
 ## 4.4 Module 4 — 3-Tier Deterministic Safety Audit (Drug-Drug, Duplicate Salt & Drug-Lab)
 
-RxXray runs **four distinct automated safety audits** in parallel:
+Tabby runs **four distinct automated safety audits** in parallel:
 
 ### Audit A: Drug-Drug Interaction (DDI) Verification
 1. **Normalize every extracted active salt** to its official **NIH RxNorm Concept Unique Identifier (RxCUI)** via the free NLM REST API.
@@ -318,12 +318,12 @@ RxXray runs **four distinct automated safety audits** in parallel:
 
 ### Audit B: Silent Duplicate Active-Salt Detector (Huge India Problem!)
 Fixed-Dose Combinations (FDCs) dominate Indian prescriptions (*Combiflam*, *Zerodol-P*, *Crocin Advance*, *Dolo 650*, *Sinarest*, *Pan-D*, *Telma-AM*, *Glycomet-GP*). Patients routinely receive two different brand names containing the **exact same active molecule**.
-- RxXray decomposes every FDC into its constituent active salts + mg strength, sums **Total Daily Dose per Molecule**, and alerts immediately if:
+- Tabby decomposes every FDC into its constituent active salts + mg strength, sums **Total Daily Dose per Molecule**, and alerts immediately if:
   - Any molecule appears in **≥ 2 prescribed/OTC items** (e.g., *Dolo 650 [650mg TDS = 1,950mg]* + *Zerodol-P [325mg BD = 650mg]* + *Sinarest [500mg TDS = 1,500mg]* = **4,100 mg/day Paracetamol → EXCEEDS 4,000 mg/day LIVER TOXICITY LIMIT!**).
   - Two drugs belong to the **same therapeutic duplication class** (e.g., two NSAIDs like *Ibuprofen* + *Aceclofenac*, or two PPIs like *Pantoprazole* + *Rabeprazole*).
 
 ### Audit C: Cross-Document Drug ↔ Blood Lab Conflict Engine (Breakthrough Differentiator!)
-When both a prescription AND a blood report are uploaded, RxXray cross-checks every medicine against abnormal biomarkers:
+When both a prescription AND a blood report are uploaded, Tabby cross-checks every medicine against abnormal biomarkers:
 - **Metformin + Elevated Creatinine (`> 1.5 mg/dL`) / Low eGFR:** 🔴 Flags lactic acidosis caution — ask doctor to review kidney dose adjustment.
 - **NSAIDs (Ibuprofen / Diclofenac / Aceclofenac / Naproxen) + Elevated Creatinine (`> 1.3 mg/dL`):** 🔴 Flags acute kidney injury (nephrotoxicity) risk.
 - **Atorvastatin / Rosuvastatin + Elevated Liver Enzymes (`SGPT/ALT > 120 U/L` or `> 3× ULN`):** 🔴 Flags statin hepatotoxicity check — ask doctor before continuing full dose.
@@ -353,8 +353,8 @@ For every decoded branded medicine on the prescription:
    - **Jan Aushadhi Generic MRP** (e.g., *₹5.50 / 10 tabs*)
    - **PMBJP Drug Code** (where cataloged) & **WHO-GMP / NABL Quality Verified Badge**
    - **Strip Savings (₹ & %)**, **Monthly Bill Savings (₹)**, and **Projected Annual Family Savings (₹)**
-4. **Combination Drug Smart Note:** If a doctor prescribed a branded Fixed-Dose Combination (FDC) not available as a single Jan Aushadhi pill, RxXray transparently notes whether the individual generic salts are available and reminds the patient to confirm substitution with their physician/pharmacist.
-5. **Narrow Therapeutic Index (NTI) Safety Exception:** For high-sensitivity NTI drugs where exact brand bioavailability consistency matters clinically (e.g., *Levothyroxine*, *Warfarin*, *Phenytoin*, *Carbamazepine*, *Digoxin*, *Lithium*), RxXray explicitly adds a **Clinical Trust Badge**: *"Note: This is a precision-dose medicine — always ask your doctor before switching brands or manufacturers so your lab levels stay stable."* **(Judges with medical/engineering knowledge LOVE this nuance — it shows real clinical maturity!)**
+4. **Combination Drug Smart Note:** If a doctor prescribed a branded Fixed-Dose Combination (FDC) not available as a single Jan Aushadhi pill, Tabby transparently notes whether the individual generic salts are available and reminds the patient to confirm substitution with their physician/pharmacist.
+5. **Narrow Therapeutic Index (NTI) Safety Exception:** For high-sensitivity NTI drugs where exact brand bioavailability consistency matters clinically (e.g., *Levothyroxine*, *Warfarin*, *Phenytoin*, *Carbamazepine*, *Digoxin*, *Lithium*), Tabby explicitly adds a **Clinical Trust Badge**: *"Note: This is a precision-dose medicine — always ask your doctor before switching brands or manufacturers so your lab levels stay stable."* **(Judges with medical/engineering knowledge LOVE this nuance — it shows real clinical maturity!)**
 
 ### Printable / Shareable "Ask Your Pharmacist" Card
 Generates a clean bilingual card the patient can literally show at any **Jan Aushadhi Kendra** or local chemist:
@@ -1031,7 +1031,7 @@ Auto-generates 5 concise, respectful, evidence-backed questions tailored directl
 
 ## 5.4 NABH Look-Alike Sound-Alike (LASA) Red-Flag Dictionary (Tall-Man Lettering)
 
-RxXray embeds a deterministic NABH-aligned LASA vigilance list so whenever handwritten vision output matches one of these high-risk Indian look-alike/sound-alike drug names, it flashes an unmistakable Tall-Man Lettering confirmation card:
+Tabby embeds a deterministic NABH-aligned LASA vigilance list so whenever handwritten vision output matches one of these high-risk Indian look-alike/sound-alike drug names, it flashes an unmistakable Tall-Man Lettering confirmation card:
 
 | High-Risk Drug A (Tall-Man) | Confused With Drug B (Tall-Man) | Why Confusion Is Dangerous |
 | :--- | :--- | :--- |
@@ -1101,7 +1101,7 @@ RxXray embeds a deterministic NABH-aligned LASA vigilance list so whenever handw
 
 ## 6.1 End-to-End Hybrid Agentic Pipeline Architecture
 
-RxXray deliberately rejects the fragile *"stuff image into one chatbot prompt and pray"* anti-pattern. Instead, it implements a **deterministic-grounded 5-stage clinical intelligence pipeline** where AI handles messy human visual/linguistic ambiguity and deterministic clinical APIs & rule tables own safety verification and pricing arithmetic.
+Tabby deliberately rejects the fragile *"stuff image into one chatbot prompt and pray"* anti-pattern. Instead, it implements a **deterministic-grounded 5-stage clinical intelligence pipeline** where AI handles messy human visual/linguistic ambiguity and deterministic clinical APIs & rule tables own safety verification and pricing arithmetic.
 
 ```mermaid
 flowchart TD
@@ -1146,7 +1146,7 @@ flowchart TD
 
 ## 6.2 Why Hybrid Beats Pure-LLM Prompting (The Architecture Judges Respect)
 
-| Failure Mode of Raw LLM Apps | How RxXray's Hybrid Architecture Eliminates It |
+| Failure Mode of Raw LLM Apps | How Tabby's Hybrid Architecture Eliminates It |
 | :--- | :--- |
 | **Hallucinated Drug Interactions** (making up scary or missed clashes) | Pairwise deterministic screening across decomposed active salts + live verbatim excerpts pulled from **OpenFDA official drug labels** (`api.fda.gov`). |
 | **Hallucinated Medicine Prices** (guessing fake ₹ numbers) | Exact lookup against the local seeded **PMBJP Jan Aushadhi + Indian Branded MRP JSON catalog**, with transparent *"Indicative MRP — Verify at Kendra"* labeling. |
@@ -1416,10 +1416,10 @@ export async function POST(req: NextRequest) {
 
 ## 6.4 Canonical TypeScript Data Contracts (Single Source of Truth Between Both Laptops)
 
-Locking this file (`src/types/rxxray.ts`) at **Minute 10** allows Person A (Backend/Clinical Engines) and Person B (Frontend/UI) to work at 100% full speed in parallel with **zero merge conflicts**.
+Locking this file (`src/types/tabby.ts`) at **Minute 10** allows Person A (Backend/Clinical Engines) and Person B (Frontend/UI) to work at 100% full speed in parallel with **zero merge conflicts**.
 
 ```typescript
-// src/types/rxxray.ts
+// src/types/tabby.ts
 
 export type LanguageCode = "en" | "hi" | "gu";
 export type SeverityLevel = "MAJOR" | "MODERATE" | "MINOR" | "INFO";
@@ -1537,7 +1537,7 @@ export interface MultilingualSummary {
   whatsappShareText: string;
 }
 
-export interface RxXrayAnalysisResult {
+export interface TabbyAnalysisResult {
   analysisId: string;
   analyzedAtIso: string;
   overallSafetyScore: number; // 0-100
@@ -1580,16 +1580,16 @@ Healthcare judges ALWAYS test whether you thought about **clinical liability, ha
 
 Under India's **Medical Devices Rules, 2017 (MDR 2017)** and CDSCO's **Guidance Document on Medical Device Software (MDSW)**:
 - **What triggers regulated Class C SaMD status:** Software that autonomously *diagnoses* disease, prescribes/alters therapy, or directs emergency clinical intervention without a licensed physician.
-- **Where RxXray intentionally operates (Safe Non-Diagnostic Positioning):**
-  - RxXray is explicitly architected as a **Patient Health Literacy, Medication Information & Cost-Transparency Companion** — NOT a diagnostic medical device.
+- **Where Tabby intentionally operates (Safe Non-Diagnostic Positioning):**
+  - Tabby is explicitly architected as a **Patient Health Literacy, Medication Information & Cost-Transparency Companion** — NOT a diagnostic medical device.
   - **Mandatory Language Guardrails:**
     - ❌ NEVER says: *"You have diabetes / Stop taking Metformin / Switch immediately to Generic X."*
     - ✅ ALWAYS says: *"Your HbA1c (6.8%) falls above the standard reference interval (<5.7%) — discuss with your doctor"* and *"Ask your doctor whether stopping or adjusting Metformin is appropriate given your elevated Creatinine."*
-  - **Road to Clinical Certification (Post-Hackathon):** If RxXray evolves into a hospital-integrated CDSS (Clinical Decision Support System), our roadmap follows CDSCO MDSW requirements: ISO 13485 QMS, Software Bill of Materials (SBOM), India-demographic clinical validation cohorts, explainability logs, and post-market drift monitoring via the SUGAM portal.
+  - **Road to Clinical Certification (Post-Hackathon):** If Tabby evolves into a hospital-integrated CDSS (Clinical Decision Support System), our roadmap follows CDSCO MDSW requirements: ISO 13485 QMS, Software Bill of Materials (SBOM), India-demographic clinical validation cohorts, explainability logs, and post-market drift monitoring via the SUGAM portal.
 
 ## 7.2 Digital Personal Data Protection (DPDP) Act, 2023 Compliance
 
-Health data is high-sensitivity personal data under India's DPDP Act, 2023. RxXray is **"DPDP-First by Architecture"**:
+Health data is high-sensitivity personal data under India's DPDP Act, 2023. Tabby is **"DPDP-First by Architecture"**:
 1. **Zero-Retention Ephemeral Mode (Default):** Uploaded prescriptions and blood reports are processed **purely in volatile memory** and immediately discarded after returning the JSON analysis. Nothing is saved to any server database, and zero user health files are ever used for AI model training.
 2. **Client-Side PII Masking Toggle:** Users can one-click crop/blur the patient's name, phone number, and address header on the image canvas *before* transmission.
 3. **Granular Explicit Consent:** Clear upfront consent checkbox separating ephemeral analysis from optional future features (never dark-pattern bundled).
@@ -1602,7 +1602,7 @@ Health data is high-sensitivity personal data under India's DPDP Act, 2023. RxXr
 1. **Confidence Lock (`< 0.65`):** Any blurry handwritten line locks automatically with a red *"Illegible — Confirm With Doctor/Pharmacist"* shield; never auto-added to the parent pill timetable.
 2. **NABH LASA Tall-Man Lettering:** Automatically flags India's high-confusion look-alike/sound-alike drugs so patients check the exact printed strip at the chemist.
 3. **Narrow Therapeutic Index (NTI) Switch Guard:** Explicitly warns patients *not* to swap brands for precision-dose drugs (*Levothyroxine, Warfarin, Phenytoin, Digoxin, Lithium*) without physician sign-off.
-4. **Critical Lab Emergency Triage Banner:** If an uploaded blood report contains immediately dangerous values (e.g., `Platelets < 50,000/µL`, `Potassium > 5.8 mEq/L`, `Hemoglobin < 8.0 g/dL`, `Fasting Sugar < 55 or > 300 mg/dL`, `Creatinine > 2.5 mg/dL`), RxXray surfaces a prominent **Urgent Medical Attention Banner** advising immediate physician consultation (never routine wait-and-see language).
+4. **Critical Lab Emergency Triage Banner:** If an uploaded blood report contains immediately dangerous values (e.g., `Platelets < 50,000/µL`, `Potassium > 5.8 mEq/L`, `Hemoglobin < 8.0 g/dL`, `Fasting Sugar < 55 or > 300 mg/dL`, `Creatinine > 2.5 mg/dL`), Tabby surfaces a prominent **Urgent Medical Attention Banner** advising immediate physician consultation (never routine wait-and-see language).
 5. **Immutable Grounding Citations:** Every clinical alert displays whether it came from **Deterministic Indian Clinical Rule**, **OpenFDA Official Drug Label**, or **ICMR/NABL Reference Interval** — zero black-box mystery.
 
 ---
@@ -1610,7 +1610,7 @@ Health data is high-sensitivity personal data under India's DPDP Act, 2023. RxXr
 # Part 8: UI/UX Design System & Screen-by-Screen Wireframes
 
 ## 8.1 Visual Aesthetic Direction: "Clinical Precision Meets Family Warmth"
-Most hackathon health apps look either like dark neon hacker terminals (scary for parents) or sterile gray hospital software (boring for judges). **RxXray** blends **medical-grade trust** with **instant visual clarity**:
+Most hackathon health apps look either like dark neon hacker terminals (scary for parents) or sterile gray hospital software (boring for judges). **Tabby** blends **medical-grade trust** with **instant visual clarity**:
 
 ### Color Palette & Semantic Tokens
 | Token | Hex | Usage |
@@ -1636,7 +1636,7 @@ Most hackathon health apps look either like dark neon hacker terminals (scary fo
 ### Screen 1 — Landing & Dual-Document Split Upload Workspace
 ```text
 +----------------------------------------------------------------------------------+
-| [RxXray Logo]  Prescription, Lab & Cost Decoder   [EN | हिन्दी | ગુજરાતી]  [Wipe] |
+| [Tabby Logo]  Prescription, Lab & Cost Decoder   [EN | हिन्दी | ગુજરાતી]  [Wipe] |
 |                DPDP Zero-Retention Mode: Files never saved to any database        |
 +----------------------------------------------------------------------------------+
 |                                                                                  |
@@ -1780,7 +1780,7 @@ Before writing a single line of code, BOTH teammates execute this exact setup:
 
 | Owner | Laptop Responsibility | Owned Directories / Files |
 | :--- | :--- | :--- |
-| **Shared Lock (First 10 min)** | Both agree on canonical types & demo mock contract | `src/types/rxxray.ts`, `src/data/demoCases.ts` |
+| **Shared Lock (First 10 min)** | Both agree on canonical types & demo mock contract | `src/types/tabby.ts`, `src/data/demoCases.ts` |
 | **Person A (Engine & Clinical APIs)** | Vision extraction, PDF parsing, Fuzzy Indian brand-to-salt linker, Deterministic DDI + Duplicate-Salt + Drug-Lab engines, RxNorm + OpenFDA + Jan Aushadhi + TTS routes | `src/data/indianDrugs.json`, `src/data/interactions.json`, `src/data/biomarkers.json`, `src/lib/apis/*`, `src/lib/clinical/*`, `src/app/api/*` |
 | **Person B (Frontend, Gauges, Voice & Demo Polish)** | Landing & Split Dropzone, Canvas PII Blur, Safety Alert Cards, Biomarker Visual Spectrum Bars, Jan Aushadhi Savings Table & Pharmacist Card, 4-Slot Pill Schedule, Multilingual Voice Player, WhatsApp Export & Print View | `src/app/page.tsx`, `src/app/layout.tsx`, `src/components/*` |
 
@@ -1790,7 +1790,7 @@ Before writing a single line of code, BOTH teammates execute this exact setup:
 
 | Time Window | Person A (Backend & Clinical AI) | Person B (Frontend & UX Polish) | Sync Milestone |
 | :--- | :--- | :--- | :--- |
-| **0:00 – 0:20** | Initialize Next.js 15 + Tailwind + Lucide + `@anthropic-ai/sdk` + `fuse.js`. Drop `src/types/rxxray.ts` & seed JSON files from Part 5. | Pull repo, verify `npm run dev`, build App Shell + Header + DPDP Zero-Retention Badge + Split Dual Upload Dropzone. | Both running locally on identical types |
+| **0:00 – 0:20** | Initialize Next.js 15 + Tailwind + Lucide + `@anthropic-ai/sdk` + `fuse.js`. Drop `src/types/tabby.ts` & seed JSON files from Part 5. | Pull repo, verify `npm run dev`, build App Shell + Header + DPDP Zero-Retention Badge + Split Dual Upload Dropzone. | Both running locally on identical types |
 | **0:20 – 1:05** | Build `src/lib/clinical/` deterministic engines: Fuzzy Brand-to-Salt Linker, LASA/Confidence Lock, Duplicate-Salt Daily Sum, DDI Matrix, Drug-Lab Cross-Checker, Biomarker Pattern Synthesizer, Jan Aushadhi Cost Calculator. | Build Tabs 1–3 UI using `demoCases.ts`: Executive Summary Strip, Safety Audit Cards (with expandable FDA citation accordion), Rx Decoder Cards (with Confidence & Tall-Man LASA tags), and Organ-System Biomarker Spectrum Bars. | Deterministic engine passes all 3 test cases; Tabs 1–3 look crisp |
 | **1:05 – 1:50** | Wire `POST /api/analyze` (Claude Vision for Rx image + native PDF support for Lab PDF + RxNorm + OpenFDA live calls + EN/HI/GU summary generation) and `POST /api/tts` (Sarvam + Browser Speech fallback). | Build Tabs 4–5 UI: Jan Aushadhi Savings Calculator + Printable Bilingual Pharmacist Card + 4-Slot Visual Daily Pill Timetable + Multilingual Audio Player (`EN / हिन्दी / ગુજરાતી`) + WhatsApp Copy Button + Elder Large-Text Toggle. | End-to-end live scan working on real image + PDF! |
 | **1:50 – 2:30** | Stress-test on **2 real handwritten prescriptions** (write one on paper right now with messy doctor scrawl and photograph it!) + **1 real Indian blood report PDF**. Tune prompts, timeouts, and graceful offline fallbacks. | Polish animations, loading skeleton ("Scanning handwriting → Checking 20,500 Jan Aushadhi salts → Verifying OpenFDA labels..."), mobile responsiveness, and Print stylesheet. | Real handwritten photo + PDF live demo verified! |
@@ -1805,18 +1805,18 @@ Having these 3 deeply realistic Indian patient cases pre-wired as **1-click inst
 
 ### Demo Case 1 — Rameshbhai Patel (62M, Gandhinagar) — *"The Full Cross-Document Showstopper"*
 - **Scenario:** Cardiac + Diabetic senior visits two clinics; carries handwritten prescription (`Glycomet 500 1-0-1 PC`, `Telma 40 1-0-0`, `Atorva 10 0-0-1 HS`, `Clopilet 75 1-0-0`, `Thyronorm 50 1-0-0 AC`, `Shelcal 500 1-0-0`, `Zerodol-P 1-0-1 PC for knee pain`) + recent blood report (`HbA1c 7.4%`, `Serum Creatinine 1.7 mg/dL`, `Vitamin B12 148 pg/mL`, `Vitamin D 14 ng/mL`, `LDL 138 mg/dL`, `Triglycerides 214 mg/dL`).
-- **What RxXray Catches Instantly:**
+- **What Tabby Catches Instantly:**
   1. 🔴 **MAJOR Drug-Drug Clash:** `Clopilet 75` (Clopidogrel) + `Zerodol-P` (Aceclofenac NSAID) → Severe GI Bleeding Risk (OpenFDA Verified!).
   2. 🔴 **MAJOR Drug-Lab Conflict:** `Glycomet 500` (Metformin) + `Serum Creatinine 1.7 mg/dL` → Kidney clearance caution!
   3. 🟠 **Drug-Lab Connection:** Long-term `Metformin` + `Vitamin B12 148 pg/mL` → Metformin-linked B12 deficiency!
-  4. 🟠 **Timing Clash Auto-Fixed:** `Thyronorm 50` + `Shelcal 500` both written for morning → RxXray automatically spaces `Shelcal 500` to **After Lunch (2:00 PM)** to preserve 4-hour thyroid absorption window!
+  4. 🟠 **Timing Clash Auto-Fixed:** `Thyronorm 50` + `Shelcal 500` both written for morning → Tabby automatically spaces `Shelcal 500` to **After Lunch (2:00 PM)** to preserve 4-hour thyroid absorption window!
   5. 💰 **Jan Aushadhi Savings:** Branded ~₹3,420/month → Jan Aushadhi ~₹410/month (**Saves ₹3,010/month = ₹36,120/year** — with explicit **NTI Precision-Dose Guard** on `Thyronorm 50`!).
   6. 🔊 **Native Gujarati Spoken Summary:**
      > *"નમસ્તે રમેશભાઈ! તમારી પ્રિસ્ક્રિપ્શન અને બ્લડ રિપોર્ટની તપાસ થઈ ગઈ છે. ત્રણ મહત્વની વાતો ધ્યાનમાં રાખો: પહેલું, તમે લોહી પાતળું કરવાની Clopilet ગોળી લો છો, તેની સાથે ઘૂંટણના દુખાવાની Zerodol-P ગોળી લેવાથી પેટમાં નુકસાન થઈ શકે છે — ડોક્ટરને સુરક્ષિત વિકલ્પ પૂછો. બીજું, તમારી Thyronorm ગોળી સવારે ખાલી પેટે ચા-નાસ્તાના ૪૫ મિનિટ પહેલાં લો, અને Shelcal કેલ્શિયમની ગોળી બપોરે જમ્યા પછી લો — બંને સાથે ના લેવી. ત્રીજું, તમારા રિપોર્ટમાં Vitamin B12 અને Vitamin D ઓછા છે અને Creatinine થોડું વધારે છે, જે ડોક્ટરને બતાવવું જરૂરી છે. સારી વાત એ છે કે Jan Aushadhi જેનેરિક દવાઓથી તમે દર મહિને અંદાજે ત્રણ હજાર રૂપિયા બચાવી શકો છો!"*
 
 ### Demo Case 2 — Sunita Devi (48F, Ahmedabad) — *"The Hidden Duplicate Paracetamol Overdose"*
 - **Scenario:** Viral fever + body ache + cold; prescribed `Dolo 650 (1-1-1)`, `Combiflam (1-0-1)`, `Sinarest New (1-0-1)`, `Azithral 500 (1-0-0 x 3d)`, `Pan-D (1-0-0 AC)`.
-- **What RxXray Catches Instantly:**
+- **What Tabby Catches Instantly:**
   1. 🔴 **CRITICAL DUPLICATE SALT OVERDOSE:** Paracetamol appears silently in **THREE** medicines (`650×3 = 1,950mg` + `325×2 = 650mg` + `500×2 = 1,000mg` = **3,600 mg/day**, dangerously close to the **4,000 mg/day liver injury ceiling** — and crossing it if one extra fever pill is taken!).
   2. 🟠 **Heart Rhythm Caution:** `Pan-D` (Domperidone) + `Azithral 500` (Azithromycin) additive QT caution.
   3. 🟡 **Blurry Handwriting Lock Demo:** One line intentionally simulated at `0.58` confidence (*"Azee 500 vs Aciloc"*) showing the Red Safety Lock refusing to guess!
@@ -1825,7 +1825,7 @@ Having these 3 deeply realistic Indian patient cases pre-wired as **1-click inst
 
 ### Demo Case 3 — Aarav Mehta (31M, GIFT City) — *"Corporate Checkup Fatigue Decoder"*
 - **Scenario:** Full-body pathology PDF only (`HbA1c 6.1%`, `FBS 112 mg/dL`, `Triglycerides 228 mg/dL`, `HDL 36 mg/dL`, `SGPT/ALT 68 U/L`, `Vitamin D 11.2 ng/mL`, `Vitamin B12 136 pg/mL`, `TSH 5.4 µIU/mL`, `Hemoglobin 14.6 g/dL`).
-- **What RxXray Catches Instantly:**
+- **What Tabby Catches Instantly:**
   1. Connects 4 separate red flags into **Early Metabolic / Fatty Liver Pattern** (`Prediabetes + High Triglycerides + Low HDL + Raised SGPT`) without causing panic.
   2. Flags **Severe Double Nutritional Fatigue** (`Vitamin D 11.2` + `B12 136`) + **Borderline Subclinical Thyroid (TSH 5.4)**.
   3. Outputs 5 laser-sharp questions for his physician + clear lifestyle & follow-up timeline.
@@ -1836,10 +1836,10 @@ Having these 3 deeply realistic Indian patient cases pre-wired as **1-click inst
 
 ### Master Prompt 1 — Project Scaffold & Shared Contracts (Run First on Laptop A, Push to Git)
 ```text
-Create a Next.js 15 (App Router) + TypeScript + Tailwind CSS project for "RxXray" — an Indian Prescription, Blood Report & Medicine Cost Decoder.
+Create a Next.js 15 (App Router) + TypeScript + Tailwind CSS project for "Tabby" — an Indian Prescription, Blood Report & Medicine Cost Decoder.
 Install dependencies: @anthropic-ai/sdk, lucide-react, fuse.js.
-Read docs/RXXRAY_MASTER_RESEARCH_AND_BLUEPRINT.md carefully!
-1. Create src/types/rxxray.ts with the exact TypeScript interfaces from Section 6.4.
+Read docs/TABBY_MASTER_RESEARCH_AND_BLUEPRINT.md carefully!
+1. Create src/types/tabby.ts with the exact TypeScript interfaces from Section 6.4.
 2. Create src/data/indianDrugs.json using the complete 25-drug Indian Branded vs Jan Aushadhi seed dataset from Section 5.2.
 3. Create src/data/interactions.json using all 20 critical Drug-Drug, Duplicate-Salt, and Drug-Lab rules from Section 5.3.
 4. Create src/data/biomarkers.json using the complete 40+ ICMR/NABL biomarker reference table from Section 5.5, plus NABH LASA Tall-Man Lettering pairs from Section 5.4.
@@ -1849,7 +1849,7 @@ Ensure strict TypeScript compilation passes with `npm run build`.
 
 ### Master Prompt 2 — Deterministic Clinical Engines & Live APIs (Laptop A)
 ```text
-Read docs/RXXRAY_MASTER_RESEARCH_AND_BLUEPRINT.md Sections 4, 5, and 6.
+Read docs/TABBY_MASTER_RESEARCH_AND_BLUEPRINT.md Sections 4, 5, and 6.
 Build the complete backend clinical grounding and AI pipeline:
 1. src/lib/apis/rxnorm.ts: Free NIH RxNorm API normalization (exact + approximateTerm, 4s timeout, graceful offline fallback).
 2. src/lib/apis/openfda.ts: Free OpenFDA Drug Label API fetcher with the Indian-to-USAN name mapper (paracetamol->acetaminophen, glibenclamide->glyburide, salbutamol->albuterol, frusemide->furosemide) extracting boxedWarning, drugInteractionsExcerpt, warningsExcerpt, and DailyMed citation link.
@@ -1869,9 +1869,9 @@ Test all endpoints cleanly and verify zero TypeScript errors.
 
 ### Master Prompt 3 — Premium Clinical Frontend & Interactive Visuals (Laptop B)
 ```text
-Read docs/RXXRAY_MASTER_RESEARCH_AND_BLUEPRINT.md Sections 4 and 8.
-Design and build a stunning, clean, high-trust clinical web UI for RxXray (Clinical Teal #0F766E, Emerald Savings #059669, Crimson Major Alerts #DC2626, Slate 50 #F8FAFC canvas, crisp white cards, Google Fonts Inter + Noto Sans Devanagari + Noto Sans Gujarati):
-1. Header with RxXray brand logo, live "DPDP Zero-Retention Privacy" badge, Language Switcher (English | हिन्दी | ગુજરાતી), Elder Large-Text Toggle, and one-click "Wipe Session" button.
+Read docs/TABBY_MASTER_RESEARCH_AND_BLUEPRINT.md Sections 4 and 8.
+Design and build a stunning, clean, high-trust clinical web UI for Tabby (Clinical Teal #0F766E, Emerald Savings #059669, Crimson Major Alerts #DC2626, Slate 50 #F8FAFC canvas, crisp white cards, Google Fonts Inter + Noto Sans Devanagari + Noto Sans Gujarati):
+1. Header with Tabby brand logo, live "DPDP Zero-Retention Privacy" badge, Language Switcher (English | हिन्दी | ગુજરાતી), Elder Large-Text Toggle, and one-click "Wipe Session" button.
 2. Split Dual-Document Upload Landing View:
    - Left Dropzone: Handwritten Prescription Photo (JPG/PNG/Camera) with an interactive client-side "Auto-Blur Top Name/Phone (DPDP Shield)" toggle using HTML5 Canvas!
    - Right Dropzone: Pathology Blood Report PDF / Image.
@@ -1888,7 +1888,7 @@ Design and build a stunning, clean, high-trust clinical web UI for RxXray (Clini
 
 ### Master Prompt 4 — Final Stage Polish & Edge-Case Hardening (Both Laptops, Hour 2.5)
 ```text
-Audit the full RxXray app end-to-end:
+Audit the full Tabby app end-to-end:
 1. Ensure uploading a real phone photo of a handwritten prescription AND/OR a multi-page blood test PDF works smoothly with clear error messages if an API key is missing or slow.
 2. Verify that switching between English, Hindi, and Gujarati updates the Voice Player script, speech synthesis voice (gu-IN / hi-IN / en-IN), Doctor Questions, and WhatsApp share text instantaneously.
 3. Add a clean `@media print` CSS rule so clicking "Print Pill Schedule" or "Print Pharmacist Card" outputs an ultra-clean 1-page refrigerator chart for parents.
@@ -1906,11 +1906,11 @@ Audit the full RxXray app end-to-end:
 - **0:00 – 0:15 | The Hook (Person A):**
   > *"Raise your hand if your mom or dad has ever forwarded you a blurry clinic prescription or a 14-page blood test PDF on WhatsApp asking — 'Beta, dekh ke bata sab theek hai kya?' In India, prescription errors cause up to 70% of medication mistakes, 42.7% of healthcare is still paid out-of-pocket, and families pay up to 90% extra for branded drugs when identical WHO-GMP Jan Aushadhi salts sit down the road."*
 - **0:15 – 0:30 | Live Scan Reveal (Person B drives screen):**
-  > *"Meet **RxXray**. You drop in a handwritten Indian prescription AND a blood test PDF together — with our zero-retention DPDP privacy shield blurring personal info right in the browser."* (Upload live photo OR click Rameshbhai's dual case — results snap into view.)
+  > *"Meet **Tabby**. You drop in a handwritten Indian prescription AND a blood test PDF together — with our zero-retention DPDP privacy shield blurring personal info right in the browser."* (Upload live photo OR click Rameshbhai's dual case — results snap into view.)
 - **0:30 – 0:55 | Breakthrough Moment #1 — Cross-Document Safety + Live OpenFDA (Person A):**
   > *"Notice this isn't a chatbot guessing. Our hybrid engine decodes Indian `1-0-1` shorthand, maps brands to active salts via NIH RxNorm, and cross-checks drugs against EACH OTHER and against the BLOOD REPORT. Look — it just caught THREE real dangers: (1) his knee painkiller Zerodol-P clashes with his cardiac Clopilet — major GI bleeding risk, **verified right here with a live verbatim OpenFDA drug label citation**; (2) his blood report shows elevated Creatinine `1.7` and low Vitamin B12 `148` while he's on Metformin; and (3) it caught that Calcium blocks his Thyroid pill, so it automatically shifted Calcium to Afternoon!"*
 - **0:55 – 1:15 | Everyday Moment #2 — Jan Aushadhi Cost Buster (Person B):**
-  > *"Now click **Cost Buster**. His branded prescription costs **₹3,420/month**. RxXray exposes every exact chemical salt and official PMBJP Jan Aushadhi MRP — **₹410/month**. That saves his family **₹36,000+ every year** — while responsibly putting a Precision-Dose NTI Guard on his Thyroid pill so he never swaps brands without his doctor! And one click gives him a bilingual **Ask Your Pharmacist** card."*
+  > *"Now click **Cost Buster**. His branded prescription costs **₹3,420/month**. Tabby exposes every exact chemical salt and official PMBJP Jan Aushadhi MRP — **₹410/month**. That saves his family **₹36,000+ every year** — while responsibly putting a Precision-Dose NTI Guard on his Thyroid pill so he never swaps brands without his doctor! And one click gives him a bilingual **Ask Your Pharmacist** card."*
 - **1:15 – 1:45 | The Mic-Drop Moment — Gujarati Voice & Parent Schedule (Person B clicks PLAY in ગુજરાતી!):**
   > *"And because we're right here in Gandhinagar — parents don't read 14-page English PDFs. Watch this:"*  
   *(Click **ગુજરાતી** → Hit **PLAY** → Room hears 12 seconds of calm, crystal-clear Gujarati explaining the pill timetable and warnings aloud, while the 4-slot Morning/Afternoon/Night refrigerator pill chart & WhatsApp button shine on screen!)*
@@ -1924,8 +1924,8 @@ Audit the full RxXray app end-to-end:
 | Judge Question | Your Knockout Answer |
 | :--- | :--- |
 | **"What if the AI hallucinates a wrong drug from messy handwriting and hurts someone?"** | *"That's why we never trust raw LLM output. Every decoded drug carries an explicit vision confidence score and fuzzy-matches against our Indian Pharmacopoeia/PMBJP salt dictionary. Anything below 0.65 hits a **Hard Red Safety Lock** refusing to enter the pill schedule, NABH Look-Alike Sound-Alike drugs trigger **Tall-Man Lettering alerts**, and every interaction is grounded in deterministic clinical rules + verbatim OpenFDA labels."* |
-| **"Doesn't this fall under CDSCO Software as a Medical Device (SaMD) regulation?"** | *"We architected RxXray strictly within the **Non-Diagnostic Patient Education & Medication Literacy** boundary under CDSCO MDSW guidance. It never diagnoses diseases or tells a patient to stop/change a pill — it decodes, surfaces official label warnings, and generates respectful questions for their doctor."* |
-| **"What about sensitive patient health data under India's DPDP Act 2023?"** | *"RxXray is **DPDP-First Zero-Retention**: we have client-side Canvas PII blurring before upload, zero server database persistence, explicit consent separation, and a 1-click Wipe Session button. Long-term, we export ABDM/ABHA FHIR R4 bundles controlled strictly by the patient."* |
+| **"Doesn't this fall under CDSCO Software as a Medical Device (SaMD) regulation?"** | *"We architected Tabby strictly within the **Non-Diagnostic Patient Education & Medication Literacy** boundary under CDSCO MDSW guidance. It never diagnoses diseases or tells a patient to stop/change a pill — it decodes, surfaces official label warnings, and generates respectful questions for their doctor."* |
+| **"What about sensitive patient health data under India's DPDP Act 2023?"** | *"Tabby is **DPDP-First Zero-Retention**: we have client-side Canvas PII blurring before upload, zero server database persistence, explicit consent separation, and a 1-click Wipe Session button. Long-term, we export ABDM/ABHA FHIR R4 bundles controlled strictly by the patient."* |
 | **"Why not just use Tata 1mg or PharmEasy?"** | *"E-pharmacies have a built-in commercial conflict of interest — they earn retail margins selling branded drugs, so they won't direct you to a ₹3.00 government Jan Aushadhi Kendra. Plus, none of them fuse handwritten Rx + third-party lab PDFs to catch Drug-vs-Lab conflicts or speak calm Gujarati/Hindi to parents."* |
 | **"Are Jan Aushadhi generics actually safe and equivalent?"** | *"Yes — PMBJP sources exclusively from WHO-GMP certified manufacturers with mandatory NABL lab batch testing, and citizens already saved ₹9,000 crore in FY 2025–26 alone. Even better, we built an explicit **Narrow Therapeutic Index (NTI) Guard** on precision drugs like Levothyroxine and Warfarin advising doctor sign-off before brand changes."* |
 | **"How did Claude / Fable 5.2 specifically push what wasn't possible before?"** | *"Three things older models struggled with: (1) high-precision vision decoding of real messy Indian cursive shorthand (`1-0-1`, `BD`, `x 1/52`) directly into strict nested JSON, (2) cross-document reasoning fusing multi-page pathology PDFs against pharmacology rules simultaneously, and (3) rapid full-stack architecture via Claude Code where two of us built a hybrid clinical engine + live API integrations + multilingual UI in one afternoon."* |
@@ -1938,12 +1938,12 @@ Audit the full RxXray app end-to-end:
 
 > Copy and fill this straight into the [Build Submission Issue Form](https://github.com/nomadicmehul/2026-gift-city-gandhinagar-claude-code-build-day-gift-city/issues/new?template=build-submission.yml) before code freeze! Remember: the repo is **public** — never include secrets.
 
-- **Project name:** `RxXray — Indian Prescription, Blood Report & Medicine Cost Decoder`
+- **Project name:** `Tabby — Indian Prescription, Blood Report & Medicine Cost Decoder`
 - **Track:** `🛠️ Everyday: solves a real problem in your life` *(or `🚀 Breakthrough` if you want to compete on technical depth!)*
 - **What is your project?:**
-  > RxXray solves India's post-clinic healthcare gap. Millions of Indian families walk out of clinics with unreadable handwritten prescriptions and 12-page English blood test PDFs — facing hidden drug interactions, silent duplicate active salts (like hidden Paracetamol across multiple tablets), unreadable lab biomarkers, and 50%–90% overpayments on branded drugs when identical WHO-GMP Jan Aushadhi generics exist.
+  > Tabby solves India's post-clinic healthcare gap. Millions of Indian families walk out of clinics with unreadable handwritten prescriptions and 12-page English blood test PDFs — facing hidden drug interactions, silent duplicate active salts (like hidden Paracetamol across multiple tablets), unreadable lab biomarkers, and 50%–90% overpayments on branded drugs when identical WHO-GMP Jan Aushadhi generics exist.
   >
-  > Users upload a handwritten prescription photo and/or a pathology blood report PDF (with client-side DPDP PII blurring and zero server storage). RxXray runs a hybrid multimodal + deterministic clinical pipeline that: (1) decodes Indian dosing shorthand (`1-0-1`, `BD/TDS`, `AC/PC`) with per-drug confidence locks and NABH LASA Tall-Man Lettering safety warnings; (2) catches Drug-Drug interactions, duplicate active salts, timing clashes, and Cross-Document Drug-vs-Lab conflicts (e.g., Metformin + high Creatinine / low B12) grounded live in NIH RxNorm & OpenFDA official drug labels; (3) computes exact monthly & annual ₹ savings via PMBJP Jan Aushadhi generic salts with a printable "Ask Your Pharmacist" card; and (4) generates a visual 4-slot daily pill schedule + warm 60-second spoken voice explanation in English, Hindi, and Gujarati + 5 smart questions for the next doctor visit.
+  > Users upload a handwritten prescription photo and/or a pathology blood report PDF (with client-side DPDP PII blurring and zero server storage). Tabby runs a hybrid multimodal + deterministic clinical pipeline that: (1) decodes Indian dosing shorthand (`1-0-1`, `BD/TDS`, `AC/PC`) with per-drug confidence locks and NABH LASA Tall-Man Lettering safety warnings; (2) catches Drug-Drug interactions, duplicate active salts, timing clashes, and Cross-Document Drug-vs-Lab conflicts (e.g., Metformin + high Creatinine / low B12) grounded live in NIH RxNorm & OpenFDA official drug labels; (3) computes exact monthly & annual ₹ savings via PMBJP Jan Aushadhi generic salts with a printable "Ask Your Pharmacist" card; and (4) generates a visual 4-slot daily pill schedule + warm 60-second spoken voice explanation in English, Hindi, and Gujarati + 5 smart questions for the next doctor visit.
 - **How did Claude contribute?:**
   > We used Claude Code across parallel team sessions inside our shared team folder to architect and ship the entire full-stack application in one sprint: designing the canonical clinical TypeScript contracts, building the deterministic Indian pharmacology & ICMR/NABL biomarker engines, integrating live NIH RxNorm + OpenFDA + Sarvam/Web Speech APIs, crafting the vision + native PDF extraction prompts with strict JSON confidence guardrails, and building the responsive elder-friendly clinical UI with Gujarati/Hindi/English audio synthesis.
 - **Anything else you want to tell us about your project?:**

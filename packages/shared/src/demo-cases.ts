@@ -1,4 +1,4 @@
-import type { MatraAnalysisResult } from "./types";
+import type { TabbyAnalysisResult } from "./types";
 
 export const DEMO_CASE_META = [
   {
@@ -24,7 +24,7 @@ export const DEMO_CASE_META = [
   },
 ];
 
-export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
+export const DEMO_CASES: Record<string, TabbyAnalysisResult> = {
   "rameshbhai-cardiac-diabetes": {
     analysisId: "demo-rameshbhai-001",
     caseLabel: "Rameshbhai Patel (62M) — Cardiac + Diabetes + Knee Pain",
@@ -293,7 +293,7 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
         title: "Calcium Blocks Thyroid Pill Absorption — Auto-Spaced by 4+ Hours!",
         involvedItems: ["Thyronorm 50 (Levothyroxine)", "Shelcal 500 (Calcium)"],
         mechanism: "Calcium cations chelate Levothyroxine in the gut, cutting absorption up to 50%.",
-        patientExplanation: "Both were written for morning, which would block half your thyroid medicine. Matra automatically moved Shelcal 500 to AFTER LUNCH (2:00 PM) in your schedule!",
+        patientExplanation: "Both were written for morning, which would block half your thyroid medicine. Tabby automatically moved Shelcal 500 to AFTER LUNCH (2:00 PM) in your schedule!",
         doctorQuestion: "Confirming I should take Thyronorm early morning empty stomach and Shelcal after lunch.",
         evidenceSource: "OpenFDA",
         fdaVerified: true,
@@ -333,7 +333,7 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
       en: {
         language: "en",
         spokenScript60Sec:
-          "Hello Rameshbhai! Matra has finished checking both your prescription and blood report together. Here are three important takeaways to discuss with your doctor. First, your knee pain tablet Zerodol-P clashes with your blood thinner Clopilet 75 and can strain your stomach and kidneys — especially since your blood report shows Serum Creatinine at 1.7. Please ask your doctor for a safer pain alternative and an eGFR check for Metformin. Second, take your Thyronorm 50 early morning on an empty stomach, and move your Shelcal calcium tablet to after lunch so they stay 4 hours apart. Third, your Vitamin B12 and Vitamin D are low, which is very common with Metformin and easy to treat. Best of all, switching eligible strips to WHO-GMP Jan Aushadhi generics can save your family over twenty-one thousand rupees every year!",
+          "Hello Rameshbhai! Tabby has finished checking both your prescription and blood report together. Here are three important takeaways to discuss with your doctor. First, your knee pain tablet Zerodol-P clashes with your blood thinner Clopilet 75 and can strain your stomach and kidneys — especially since your blood report shows Serum Creatinine at 1.7. Please ask your doctor for a safer pain alternative and an eGFR check for Metformin. Second, take your Thyronorm 50 early morning on an empty stomach, and move your Shelcal calcium tablet to after lunch so they stay 4 hours apart. Third, your Vitamin B12 and Vitamin D are low, which is very common with Metformin and easy to treat. Best of all, switching eligible strips to WHO-GMP Jan Aushadhi generics can save your family over twenty-one thousand rupees every year!",
         bulletHighlights: [
           "Major Alert: Clopilet 75 + Zerodol-P raises GI bleed risk; ask doctor for safer knee pain relief.",
           "Cross-Document Lab Alert: Serum Creatinine (1.7) & low Vitamin B12 (148) flagged alongside Metformin.",
@@ -348,12 +348,12 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
           "My LDL is 138 mg/dL on Atorva 10 — should we recheck lipids in 3 months or adjust my dose?",
         ],
         whatsappShareText:
-          "*Matra Health Brief — Rameshbhai Patel*\n⚠️ *2 Major Alerts:*\n1) Clopilet 75 + Zerodol-P: Bleed risk (ask doctor for safer painkiller)\n2) Creatinine 1.7 + B12 148: Share blood report with doctor for Metformin review\n\n⏰ *Daily Pill Schedule:*\n🌅 6:30 AM (Empty Stomach): Thyronorm 50 (45m before chai)\n☀️ 9:00 AM (After Breakfast): Telma 40, Clopilet 75, Glycomet 500\n🌤️ 2:00 PM (After Lunch): Shelcal 500 (4hr gap kept!)\n🌙 9:30 PM (After Dinner): Atorva 10, Glycomet 500\n\n💰 *Jan Aushadhi Savings:* Save ₹1,763/mo (₹21,156/yr)!",
+          "*Tabby Health Brief — Rameshbhai Patel*\n⚠️ *2 Major Alerts:*\n1) Clopilet 75 + Zerodol-P: Bleed risk (ask doctor for safer painkiller)\n2) Creatinine 1.7 + B12 148: Share blood report with doctor for Metformin review\n\n⏰ *Daily Pill Schedule:*\n🌅 6:30 AM (Empty Stomach): Thyronorm 50 (45m before chai)\n☀️ 9:00 AM (After Breakfast): Telma 40, Clopilet 75, Glycomet 500\n🌤️ 2:00 PM (After Lunch): Shelcal 500 (4hr gap kept!)\n🌙 9:30 PM (After Dinner): Atorva 10, Glycomet 500\n\n💰 *Jan Aushadhi Savings:* Save ₹1,763/mo (₹21,156/yr)!",
       },
       gu: {
         language: "gu",
         spokenScript60Sec:
-          "નમસ્તે રમેશભાઈ! માત્રાએ તમારી પ્રિસ્ક્રિપ્શન અને બ્લડ રિપોર્ટ બંનેની તપાસ પૂરી કરી છે. ત્રણ મહત્વની વાતો ડોક્ટર સાથે ચોક્કસ ચર્ચા કરો. પહેલું, તમે લોહી પાતળું કરવાની Clopilet 75 ગોળી લો છો, તેની સાથે ઘૂંટણના દુખાવાની Zerodol-P ગોળી લેવાથી પેટમાં અને કિડની પર નુકસાન થઈ શકે છે — ખાસ કરીને કારણ કે તમારા રિપોર્ટમાં Creatinine 1.7 થોડું વધારે છે. બીજું, તમારી Thyronorm 50 ગોળી સવારે ખાલી પેટે ચા-નાસ્તાના ૪૫ મિનિટ પહેલાં લો, અને Shelcal કેલ્શિયમની ગોળી બપોરે જમ્યા પછી લો — બંને વચ્ચે ૪ કલાકનું અંતર રાખવું જરૂરી છે. ત્રીજું, તમારા રિપોર્ટમાં Vitamin B12 અને Vitamin D ઓછા છે જે સારવારથી સરળતાથી સુધરી શકે છે. સારી વાત એ છે કે Jan Aushadhi જેનેરિક દવાઓથી તમે દર વર્ષે અંદાજે એકવીસ હજાર રૂપિયા બચાવી શકો છો!",
+          "નમસ્તે રમેશભાઈ! ટૅબીએ તમારી પ્રિસ્ક્રિપ્શન અને બ્લડ રિપોર્ટ બંનેની તપાસ પૂરી કરી છે. ત્રણ મહત્વની વાતો ડોક્ટર સાથે ચોક્કસ ચર્ચા કરો. પહેલું, તમે લોહી પાતળું કરવાની Clopilet 75 ગોળી લો છો, તેની સાથે ઘૂંટણના દુખાવાની Zerodol-P ગોળી લેવાથી પેટમાં અને કિડની પર નુકસાન થઈ શકે છે — ખાસ કરીને કારણ કે તમારા રિપોર્ટમાં Creatinine 1.7 થોડું વધારે છે. બીજું, તમારી Thyronorm 50 ગોળી સવારે ખાલી પેટે ચા-નાસ્તાના ૪૫ મિનિટ પહેલાં લો, અને Shelcal કેલ્શિયમની ગોળી બપોરે જમ્યા પછી લો — બંને વચ્ચે ૪ કલાકનું અંતર રાખવું જરૂરી છે. ત્રીજું, તમારા રિપોર્ટમાં Vitamin B12 અને Vitamin D ઓછા છે જે સારવારથી સરળતાથી સુધરી શકે છે. સારી વાત એ છે કે Jan Aushadhi જેનેરિક દવાઓથી તમે દર વર્ષે અંદાજે એકવીસ હજાર રૂપિયા બચાવી શકો છો!",
         bulletHighlights: [
           "મોટી ચેતવણી: Clopilet 75 અને Zerodol-P સાથે લેવાથી પેટમાં રક્તસ્ત્રાવનું જોખમ — ડોક્ટરને સુરક્ષિત વિકલ્પ પૂછો.",
           "રિપોર્ટ જોડાણ: Creatinine (1.7) વધારે અને Vitamin B12 (148) ઓછું છે — Metformin માટે ડોક્ટરને બતાવો.",
@@ -368,12 +368,12 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
           "મારું LDL કોલેસ્ટ્રોલ 138 છે — શું ૩ મહિના પછી ફરીથી લિપિડ રિપોર્ટ કરાવવો?",
         ],
         whatsappShareText:
-          "*Matra હેલ્થ રિપોર્ટ — રમેશભાઈ પટેલ*\n⚠️ *ખાસ ધ્યાન:* Clopilet 75 + Zerodol-P સાથે ના લેવી અને Creatinine (1.7) ડોક્ટરને બતાવવું.\n\n⏰ *દવાનો સમય:*\n🌅 સવારે 6:30 (ખાલી પેટે): Thyronorm 50\n☀️ સવારે 9:00 (નાસ્તા પછી): Telma 40, Clopilet 75, Glycomet 500\n🌤️ બપોરે 2:00 (જમ્યા પછી): Shelcal 500\n🌙 રાત્રે 9:30 (જમ્યા પછી): Atorva 10, Glycomet 500\n\n💰 *Jan Aushadhi બચત:* ₹1,763/મહિને (₹21,156/વર્ષે)!",
+          "*Tabby હેલ્થ રિપોર્ટ — રમેશભાઈ પટેલ*\n⚠️ *ખાસ ધ્યાન:* Clopilet 75 + Zerodol-P સાથે ના લેવી અને Creatinine (1.7) ડોક્ટરને બતાવવું.\n\n⏰ *દવાનો સમય:*\n🌅 સવારે 6:30 (ખાલી પેટે): Thyronorm 50\n☀️ સવારે 9:00 (નાસ્તા પછી): Telma 40, Clopilet 75, Glycomet 500\n🌤️ બપોરે 2:00 (જમ્યા પછી): Shelcal 500\n🌙 રાત્રે 9:30 (જમ્યા પછી): Atorva 10, Glycomet 500\n\n💰 *Jan Aushadhi બચત:* ₹1,763/મહિને (₹21,156/વર્ષે)!",
       },
       hi: {
         language: "hi",
         spokenScript60Sec:
-          "नमस्ते रमेशभाई! मात्रा ने आपकी पर्ची और ब्लड रिपोर्ट दोनों की एक साथ जांच कर ली है। तीन ज़रूरी बातें अपने डॉक्टर से ज़रूर पूछें। पहला, आप खून पतला करने की Clopilet 75 ले रहे हैं, इसके साथ घुटने के दर्द की Zerodol-P लेने से पेट और किडनी पर असर पड़ सकता है — खासकर क्योंकि आपकी रिपोर्ट में Creatinine 1.7 थोड़ा बढ़ा हुआ है। दूसरा, Thyronorm 50 सुबह खाली पेट चाय-नाश्ते से 45 मिनट पहले लें, और Shelcal कैल्शियम दोपहर के खाने के बाद लें ताकि 4 घंटे का अंतर बना रहे। तीसरा, आपका Vitamin B12 और Vitamin D कम है, जो Metformin लेने वालों में आम है और आसानी से ठीक हो सकता है। अच्छी बात यह है कि Jan Aushadhi जेनेरिक दवाओं से आप हर साल लगभग इक्कीस हज़ार रुपये बचा सकते हैं!",
+          "नमस्ते रमेशभाई! टैबी ने आपकी पर्ची और ब्लड रिपोर्ट दोनों की एक साथ जांच कर ली है। तीन ज़रूरी बातें अपने डॉक्टर से ज़रूर पूछें। पहला, आप खून पतला करने की Clopilet 75 ले रहे हैं, इसके साथ घुटने के दर्द की Zerodol-P लेने से पेट और किडनी पर असर पड़ सकता है — खासकर क्योंकि आपकी रिपोर्ट में Creatinine 1.7 थोड़ा बढ़ा हुआ है। दूसरा, Thyronorm 50 सुबह खाली पेट चाय-नाश्ते से 45 मिनट पहले लें, और Shelcal कैल्शियम दोपहर के खाने के बाद लें ताकि 4 घंटे का अंतर बना रहे। तीसरा, आपका Vitamin B12 और Vitamin D कम है, जो Metformin लेने वालों में आम है और आसानी से ठीक हो सकता है। अच्छी बात यह है कि Jan Aushadhi जेनेरिक दवाओं से आप हर साल लगभग इक्कीस हज़ार रुपये बचा सकते हैं!",
         bulletHighlights: [
           "बड़ी चेतावनी: Clopilet 75 + Zerodol-P से पेट में ब्लीडिंग का खतरा — डॉक्टर से सुरक्षित दर्द की दवाई पूछें।",
           "रिपोर्ट अलर्ट: Creatinine (1.7) बढ़ा है और Vitamin B12 (148) कम है — Metformin के लिए डॉक्टर को दिखाएं।",
@@ -388,7 +388,7 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
           "मेरा LDL कोलेस्ट्रॉल 138 है — क्या 3 महीने में दोबारा जांच करवानी चाहिए?",
         ],
         whatsappShareText:
-          "*Matra हेल्थ रिपोर्ट — रमेशभाई पटेल*\n⚠️ *ज़रूरी अलर्ट:* Clopilet 75 + Zerodol-P साथ न लें और Creatinine 1.7 डॉक्टर को दिखाएं।\n\n⏰ *दवा का समय:*\n🌅 6:30 AM (खाली पेट): Thyronorm 50\n☀️ 9:00 AM (नाश्ते के बाद): Telma 40, Clopilet 75, Glycomet 500\n🌤️ 2:00 PM (दोपहर के बाद): Shelcal 500\n🌙 9:30 PM (रात के खाने के बाद): Atorva 10, Glycomet 500\n\n💰 *Jan Aushadhi बचत:* ₹1,763/महीना (₹21,156/साल)!",
+          "*Tabby हेल्थ रिपोर्ट — रमेशभाई पटेल*\n⚠️ *ज़रूरी अलर्ट:* Clopilet 75 + Zerodol-P साथ न लें और Creatinine 1.7 डॉक्टर को दिखाएं।\n\n⏰ *दवा का समय:*\n🌅 6:30 AM (खाली पेट): Thyronorm 50\n☀️ 9:00 AM (नाश्ते के बाद): Telma 40, Clopilet 75, Glycomet 500\n🌤️ 2:00 PM (दोपहर के बाद): Shelcal 500\n🌙 9:30 PM (रात के खाने के बाद): Atorva 10, Glycomet 500\n\n💰 *Jan Aushadhi बचत:* ₹1,763/महीना (₹21,156/साल)!",
       },
     },
     telemetry: {
@@ -580,7 +580,7 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
         title: "Handwriting Safety Lock Triggered (56% Confidence)",
         involvedItems: ["Tab. Az~~ 500 (Smudged)"],
         mechanism: "Vision legibility below 65% safety threshold — automatic schedule lock engaged to prevent LASA dispensing error.",
-        patientExplanation: "One medicine line on your prescription is too smudged to guess safely. Matra locked it out of your pill timetable until your pharmacist confirms the exact strip.",
+        patientExplanation: "One medicine line on your prescription is too smudged to guess safely. Tabby locked it out of your pill timetable until your pharmacist confirms the exact strip.",
         doctorQuestion: "Please confirm the exact name and dose of the 5th smudged medicine on this slip.",
         evidenceSource: "NABH_LASA",
         fdaVerified: false,
@@ -603,7 +603,7 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
       hi: {
         language: "hi",
         spokenScript60Sec:
-          "नमस्ते सुनीता जी! मात्रा ने आपकी पर्ची की जांच में एक बहुत ज़रूरी बात पकड़ी है। आपकी तीन अलग-अलग गोलियों — Dolo 650, Combiflam और Sinarest — तीनों में Paracetamol मिला हुआ है। इन्हें एक साथ लेने से रोज़ 3,600 मिलीग्राम हो जाता है, जो लिवर की सुरक्षित सीमा के बहुत करीब है। कृपया डॉक्टर से पूछें कि इनमें से कौन सी एक गोली लेनी है। साथ ही पर्ची की पाँचवीं दवाई की लिखावट धुंधली है, इसलिए मात्रा ने उसे लॉक कर दिया है — फार्मासिस्ट से नाम पक्का कराएं। Pan-D सुबह नाश्ते से 30 मिनट पहले खाली पेट लें।",
+          "नमस्ते सुनीता जी! टैबी ने आपकी पर्ची की जांच में एक बहुत ज़रूरी बात पकड़ी है। आपकी तीन अलग-अलग गोलियों — Dolo 650, Combiflam और Sinarest — तीनों में Paracetamol मिला हुआ है। इन्हें एक साथ लेने से रोज़ 3,600 मिलीग्राम हो जाता है, जो लिवर की सुरक्षित सीमा के बहुत करीब है। कृपया डॉक्टर से पूछें कि इनमें से कौन सी एक गोली लेनी है। साथ ही पर्ची की पाँचवीं दवाई की लिखावट धुंधली है, इसलिए टैबी ने उसे लॉक कर दिया है — फार्मासिस्ट से नाम पक्का कराएं। Pan-D सुबह नाश्ते से 30 मिनट पहले खाली पेट लें।",
         bulletHighlights: [
           "गंभीर चेतावनी: Dolo 650 + Combiflam + Sinarest तीनों में Paracetamol है (कुल 3,600 mg/दिन)!",
           "सावधानी: Pan-D और Azithromycin साथ लेने पर डॉक्टर से पूछें (plain Pan 40 सुरक्षित हो सकता है)।",
@@ -616,12 +616,12 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
           "पर्ची की 5वीं धुंधली दवाई का सही नाम और डोज़ क्या है?",
         ],
         whatsappShareText:
-          "*Matra अलर्ट — सुनीता देवी*\n🚨 *3 गोलियों में छुपा Paracetamol:* Dolo 650 + Combiflam + Sinarest = 3,600 mg/दिन! डॉक्टर से पूछें कौन सी एक लें।\n🔒 5वीं दवाई की लिखावट धुंधली है — केमिस्ट से पक्का कराएं।",
+          "*Tabby अलर्ट — सुनीता देवी*\n🚨 *3 गोलियों में छुपा Paracetamol:* Dolo 650 + Combiflam + Sinarest = 3,600 mg/दिन! डॉक्टर से पूछें कौन सी एक लें।\n🔒 5वीं दवाई की लिखावट धुंधली है — केमिस्ट से पक्का कराएं।",
       },
       en: {
         language: "en",
         spokenScript60Sec:
-          "Hello Sunita! Matra caught a critical hidden trap on your prescription. Three separate tablets — Dolo 650, Combiflam, and Sinarest — all contain Paracetamol, adding up to 3,600 milligrams a day, dangerously close to the liver safety limit. Please ask your doctor which single tablet to keep. Also, one smudged medicine line has been safety-locked until your pharmacist confirms the exact name, and Pan-D should be taken 30 minutes before breakfast.",
+          "Hello Sunita! Tabby caught a critical hidden trap on your prescription. Three separate tablets — Dolo 650, Combiflam, and Sinarest — all contain Paracetamol, adding up to 3,600 milligrams a day, dangerously close to the liver safety limit. Please ask your doctor which single tablet to keep. Also, one smudged medicine line has been safety-locked until your pharmacist confirms the exact name, and Pan-D should be taken 30 minutes before breakfast.",
         bulletHighlights: [
           "CRITICAL: Hidden Paracetamol across 3 tablets totals 3,600 mg/day (90% of liver ceiling).",
           "Heart Rhythm Check: Pan-D (Domperidone) + Azithromycin — ask if plain Pantoprazole is safer.",
@@ -633,12 +633,12 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
           "Please confirm the smudged 5th medicine name before I purchase it.",
         ],
         whatsappShareText:
-          "*Matra Safety Alert — Sunita Devi*\n🚨 Duplicate Paracetamol in 3 pills (3,600 mg/day) — confirm with doctor!\n🔒 1 blurry medicine locked for pharmacist check.",
+          "*Tabby Safety Alert — Sunita Devi*\n🚨 Duplicate Paracetamol in 3 pills (3,600 mg/day) — confirm with doctor!\n🔒 1 blurry medicine locked for pharmacist check.",
       },
       gu: {
         language: "gu",
         spokenScript60Sec:
-          "નમસ્તે સુનીતાબેન! તમારી પ્રિસ્ક્રિપ્શનમાં એક મોટી વાત પકડાઈ છે: Dolo 650, Combiflam અને Sinarest — ત્રણેય ગોળીઓમાં Paracetamol છે, જેનાથી કુલ 3,600 મિલીગ્રામ થઈ જાય છે અને લિવર પર ભાર પડી શકે છે. કૃપા કરીને ડોક્ટરને પૂછો કે કઈ એક ગોળી લેવી. ઉપરાંત પાંચમી દવાનું લખાણ ઝાંખું હોવાથી માત્રાએ તેને સુરક્ષા માટે લોક કરી છે.",
+          "નમસ્તે સુનીતાબેન! તમારી પ્રિસ્ક્રિપ્શનમાં એક મોટી વાત પકડાઈ છે: Dolo 650, Combiflam અને Sinarest — ત્રણેય ગોળીઓમાં Paracetamol છે, જેનાથી કુલ 3,600 મિલીગ્રામ થઈ જાય છે અને લિવર પર ભાર પડી શકે છે. કૃપા કરીને ડોક્ટરને પૂછો કે કઈ એક ગોળી લેવી. ઉપરાંત પાંચમી દવાનું લખાણ ઝાંખું હોવાથી ટૅબીએ તેને સુરક્ષા માટે લોક કરી છે.",
         bulletHighlights: [
           "મોટી ચેતવણી: ત્રણ અલગ ગોળીઓમાં છુપાયેલું Paracetamol (3,600 mg/દિવસ)!",
           "સુરક્ષા લોક: ઝાંખી લખેલી ૫મી દવા ફાર્માસિસ્ટ પાસેથી પાક્કી કરો.",
@@ -648,7 +648,7 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
           "શું Azithromycin સાથે Pan-D ના બદલે સાદી Pantoprazole 40 લેવી વધારે સુરક્ષિત છે?",
         ],
         whatsappShareText:
-          "*Matra એલર્ટ — સુનીતાબેન*\n🚨 3 ગોળીઓમાં છુપાયેલું Paracetamol (3,600 mg/દિવસ)! ડોક્ટરને પૂછો.",
+          "*Tabby એલર્ટ — સુનીતાબેન*\n🚨 3 ગોળીઓમાં છુપાયેલું Paracetamol (3,600 mg/દિવસ)! ડોક્ટરને પૂછો.",
       },
     },
     telemetry: {
@@ -723,7 +723,7 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
           "What specific 90-day diet & exercise targets should I aim for before retesting HbA1c and lipids?",
         ],
         whatsappShareText:
-          "*Matra Lab X-Ray — Aarav Mehta*\n✅ Kidney & Hemoglobin: Healthy\n⚡ Fatigue Causes: Vit D (11.2), Vit B12 (136), Borderline TSH (5.4)\n📊 Early Reversible Pattern: HbA1c 6.1% + Triglycerides 228 + SGPT 68",
+          "*Tabby Lab X-Ray — Aarav Mehta*\n✅ Kidney & Hemoglobin: Healthy\n⚡ Fatigue Causes: Vit D (11.2), Vit B12 (136), Borderline TSH (5.4)\n📊 Early Reversible Pattern: HbA1c 6.1% + Triglycerides 228 + SGPT 68",
       },
       hi: {
         language: "hi",
@@ -739,7 +739,7 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
           "क्या SGPT 68 और Triglycerides 228 के लिए फैटी लिवर चेक (अल्ट्रासाउंड) कराना चाहिए?",
           "क्या TSH 5.4 के लिए 6–8 हफ्ते में Free T4 के साथ दोबारा जांच कराऊँ?",
         ],
-        whatsappShareText: "*Matra रिपोर्ट — आरव*\n✅ किडनी/Hb सामान्य\n⚡ Vit D (11.2) व B12 (136) कम\n📊 HbA1c 6.1% + SGPT 68 (शुरुआती फैटी लिवर संकेत)",
+        whatsappShareText: "*Tabby रिपोर्ट — आरव*\n✅ किडनी/Hb सामान्य\n⚡ Vit D (11.2) व B12 (136) कम\n📊 HbA1c 6.1% + SGPT 68 (शुरुआती फैटी लिवर संकेत)",
       },
       gu: {
         language: "gu",
@@ -754,7 +754,7 @@ export const DEMO_CASES: Record<string, MatraAnalysisResult> = {
           "Vitamin D અને B12 માટે કયો સપ્લિમેન્ટ કોર્સ શરૂ કરવો?",
           "શું SGPT 68 માટે ફેટી લિવરની તપાસ કરાવવી જોઈએ?",
         ],
-        whatsappShareText: "*Matra રિપોર્ટ — આરવ*\n✅ કિડની/Hb નોર્મલ\n⚡ Vit D (11.2) અને B12 (136) ઓછા",
+        whatsappShareText: "*Tabby રિપોર્ટ — આરવ*\n✅ કિડની/Hb નોર્મલ\n⚡ Vit D (11.2) અને B12 (136) ઓછા",
       },
     },
     telemetry: {

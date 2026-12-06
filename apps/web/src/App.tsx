@@ -15,9 +15,9 @@ import {
   DEMO_CASES,
   type DbStatsResponse,
   type LanguageCode,
-  type MatraAnalysisResult,
+  type TabbyAnalysisResult,
   type PatientContext,
-} from "@matra/shared";
+} from "@tabby/shared";
 import {
   analyzeDocuments,
   fetchDbStats,
@@ -50,7 +50,7 @@ const INITIAL_CONTEXT: PatientContext = {
   language: "en",
 };
 
-function pickDefaultTab(data: MatraAnalysisResult): WorkspaceTab {
+function pickDefaultTab(data: TabbyAnalysisResult): WorkspaceTab {
   if (data.safetyAlerts.length > 0) {
     return "safety";
   }
@@ -65,7 +65,7 @@ export function App() {
   const [language, setLanguage] = useState<LanguageCode>("en");
   const [elderMode, setElderMode] = useState(false);
   const [context, setContext] = useState<PatientContext>(INITIAL_CONTEXT);
-  const [result, setResult] = useState<MatraAnalysisResult | null>(null);
+  const [result, setResult] = useState<TabbyAnalysisResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [activeStage, setActiveStage] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -415,7 +415,7 @@ export function App() {
                 Clinical Safety &amp; Non-Diagnostic Notice (CDSCO / Indian Medical Practice Alignment)
               </p>
               <p>
-                Matra is an educational prescription comprehension, medication safety check, and generic cost transparency aid. It is not a CDSCO-registered diagnostic medical device and does not replace your licensed physician or registered pharmacist. Never stop, start, or alter any prescribed medicine dose without confirming with your doctor.
+                Tabby is an educational prescription comprehension, medication safety check, and generic cost transparency aid. It is not a CDSCO-registered diagnostic medical device and does not replace your licensed physician or registered pharmacist. Never stop, start, or alter any prescribed medicine dose without confirming with your doctor.
               </p>
             </div>
 
@@ -434,7 +434,7 @@ export function App() {
             <span>
               Evidence Sources: PMBJP Jan Aushadhi • Indian Drug Database • DDInter • OpenFDA • RxNorm • ICMR / NABL
             </span>
-            <span>Matra — Patient-First Clinical Clarity for Bharat</span>
+            <span>Tabby — Patient-First Clinical Clarity for Bharat</span>
           </div>
         </div>
       </footer>

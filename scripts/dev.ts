@@ -1,4 +1,4 @@
-// Launches both Matra API (Bun + Elysia on :4000) and Web (Vite + React 19 on :5173)
+// Launches both Tabby API (Bun + Elysia on :4000) and Web (Vite + React 19 on :5173)
 const api = Bun.spawn(["bun", "--watch", "apps/api/src/index.ts"], {
   stdout: "inherit",
   stderr: "inherit",

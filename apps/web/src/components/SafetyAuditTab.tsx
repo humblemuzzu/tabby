@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Stethoscope,
 } from "lucide-react";
-import type { SafetyAlert, SeverityLevel } from "@matra/shared";
+import type { SafetyAlert, SeverityLevel } from "@tabby/shared";
 
 export interface SafetyAuditTabProps {
   alerts: SafetyAlert[];
@@ -150,7 +150,7 @@ export function SafetyAuditTab({
             No Drug-Drug or Drug-Lab Safety Conflicts Detected
           </h3>
           <p className="mt-1 max-w-lg text-sm text-slate-600">
-            Matra checked active salt interactions, duplicate molecules, timing rules, and lab contraindications with zero major alerts flagged.
+            Tabby checked active salt interactions, duplicate molecules, timing rules, and lab contraindications with zero major alerts flagged.
           </p>
         </div>
       )}

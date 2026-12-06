@@ -10,7 +10,7 @@ import {
   ShieldAlert,
   Utensils,
 } from "lucide-react";
-import type { DecodedMedication, MealRelation } from "@matra/shared";
+import type { DecodedMedication, MealRelation } from "@tabby/shared";
 
 export interface RxDecoderTabProps {
   medications: DecodedMedication[];

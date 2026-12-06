@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, ClipboardList, Copy, Stethoscope } from "lucide-react";
-import type { LanguageCode } from "@matra/shared";
+import type { LanguageCode } from "@tabby/shared";
 
 interface DoctorQuestionsCardProps {
   questions: string[];
@@ -46,7 +46,7 @@ export function DoctorQuestionsCard({
 
   const handleCopyQuestions = async () => {
     const formatted = [
-      "Questions for My Doctor (Prepared with Matra):",
+      "Questions for My Doctor (Prepared with Tabby):",
       ...questions.map((q, idx) => `${idx + 1}. ${q}`),
     ].join("\n");
 

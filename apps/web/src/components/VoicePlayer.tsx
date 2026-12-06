@@ -8,7 +8,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import type { LanguageCode, MultilingualSummary } from "@matra/shared";
+import type { LanguageCode, MultilingualSummary } from "@tabby/shared";
 import { requestTts } from "../lib/api";
 
 interface VoicePlayerProps {

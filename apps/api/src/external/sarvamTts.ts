@@ -1,11 +1,11 @@
 // ============================================================================
-// MATRA — Sarvam AI Bulbul Multilingual TTS (en-IN / hi-IN / gu-IN)
+// TABBY — Sarvam AI Bulbul Multilingual TTS (en-IN / hi-IN / gu-IN)
 // Synthesizes natural Indian-language patient voice briefings via Sarvam AI
 // when SARVAM_API_KEY is configured, and falls back seamlessly to the browser
 // Web Speech API when unconfigured or on transient network errors.
 // ============================================================================
 
-import type { LanguageCode, TtsResponse } from "@matra/shared";
+import type { LanguageCode, TtsResponse } from "@tabby/shared";
 
 const SARVAM_TTS_ENDPOINT = "https://api.sarvam.ai/text-to-speech";
 const REQUEST_TIMEOUT_MS = 12_000;

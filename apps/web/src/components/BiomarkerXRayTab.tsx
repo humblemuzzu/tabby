@@ -13,7 +13,7 @@ import type {
   BiomarkerStatus,
   CrossMarkerPattern,
   DecodedBiomarker,
-} from "@matra/shared";
+} from "@tabby/shared";
 
 export interface BiomarkerXRayTabProps {
   biomarkers: DecodedBiomarker[];

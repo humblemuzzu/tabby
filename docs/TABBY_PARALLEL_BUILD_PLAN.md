@@ -1,12 +1,12 @@
-# Matra (मात्रा / માત્રા) — Production Technical Architecture & 4-Agent Parallel Build Plan
+# Tabby (टैबी / ટૅબી) — Production Technical Architecture & 4-Agent Parallel Build Plan
 
-> **Brand:** **Matra** — *Every pill verified. Every salt priced. Every report understood.*  
+> **Brand:** **Tabby** — *Every pill verified. Every salt priced. Every report understood.*  
 > **Stack:** Bun 1.4.5 + ElysiaJS + Native `bun:sqlite` FTS5 (500k+ clinical rows) + Vite + React 19 + Tailwind CSS v4 + Radix UI + LlamaParse (OCRia-1.5) + Claude Vision + NIH RxNorm + OpenFDA + Sarvam AI Bulbul TTS.  
 > **Zero Next.js. Zero AI Slop. Zero Database Storage of Patient Health Files (DPDP Act 2023 Compliant).**
 
 ---
 
-## 1. Compiled Clinical Database Schema (`data/matra.db` — WAL Mode + FTS5)
+## 1. Compiled Clinical Database Schema (`data/tabby.db` — WAL Mode + FTS5)
 
 | Table | Source | Rows | Purpose & Indexes |
 | :--- | :--- | :---: | :--- |
@@ -20,11 +20,11 @@
 
 | Endpoint | Method | Request | Response |
 | :--- | :---: | :--- | :--- |
-| `/api/health` | `GET` | — | `{ status: "ok", uptimeMs, service: "matra-api" }` |
-| `/api/stats` | `GET` | — | `DbStatsResponse` (live counts from `matra.db` + configured API flags) |
+| `/api/health` | `GET` | — | `{ status: "ok", uptimeMs, service: "tabby-api" }` |
+| `/api/stats` | `GET` | — | `DbStatsResponse` (live counts from `tabby.db` + configured API flags) |
 | `/api/search` | `GET` | `?q=Telma+40&limit=8` | `MedicineSearchHit[]` (live FTS5 across 253k Indian brands + auto-joined Jan Aushadhi generic!) |
-| `/api/demo/:id` | `GET` | `id` (`rameshbhai-cardiac-diabetes`, `sunita-paracetamol-overdose`, `aarav-corporate-checkup`) | `MatraAnalysisResult` |
-| `/api/analyze` | `POST` | `multipart/form-data` or JSON (`rxImageBase64?`, `rxMimeType?`, `labFileBase64?`, `labMimeType?`, `patientContext`) | `MatraAnalysisResult` (full pipeline: Vision/LlamaParse → SQLite FTS5 → DDInter → RxNorm/OpenFDA → Jan Aushadhi → EN/HI/GU scripts) |
+| `/api/demo/:id` | `GET` | `id` (`rameshbhai-cardiac-diabetes`, `sunita-paracetamol-overdose`, `aarav-corporate-checkup`) | `TabbyAnalysisResult` |
+| `/api/analyze` | `POST` | `multipart/form-data` or JSON (`rxImageBase64?`, `rxMimeType?`, `labFileBase64?`, `labMimeType?`, `patientContext`) | `TabbyAnalysisResult` (full pipeline: Vision/LlamaParse → SQLite FTS5 → DDInter → RxNorm/OpenFDA → Jan Aushadhi → EN/HI/GU scripts) |
 | `/api/tts` | `POST` | `{ text: string, language: "en" | "hi" | "gu" }` | `TtsResponse` (Sarvam Bulbul WAV base64 OR graceful browser-speech fallback) |
 
 ---
@@ -41,9 +41,9 @@
 ---
 
 ## 4. Database Path Convention for Isolated Worktrees
-Because `data/matra.db` is gitignored, `apps/api/src/db/database.ts` MUST resolve the DB path in this order:
-1. `process.env.MATRA_DB_PATH`
-2. `path.resolve(import.meta.dir, "../../../../data/matra.db")`
-3. Fallback: `/Users/apple/Documents/muzz/matra/data/matra.db`
+Because `data/tabby.db` is gitignored, `apps/api/src/db/database.ts` MUST resolve the DB path in this order:
+1. `process.env.TABBY_DB_PATH`
+2. `path.resolve(import.meta.dir, "../../../../data/tabby.db")`
+3. Fallback: `/Users/apple/Documents/muzz/tabby/data/tabby.db`
 
 This ensures unit tests and dev runs work seamlessly both inside isolated agent worktrees AND in the main repository!

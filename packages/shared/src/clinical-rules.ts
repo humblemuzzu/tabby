@@ -185,7 +185,7 @@ export const CURATED_INDIAN_DDI_RULES: CuratedDdiRule[] = [
     title: "Calcium / Iron Blocks Thyroid Pill Absorption (4-Hour Gap Required)",
     mechanism: "Divalent/trivalent cations bind Levothyroxine in the gut, cutting absorption by up to 50%.",
     patientExplanation:
-      "Calcium or Iron taken near your thyroid pill traps it in the stomach so it cannot work. Matra automatically schedules Calcium at least 4 hours later (After Lunch)!",
+      "Calcium or Iron taken near your thyroid pill traps it in the stomach so it cannot work. Tabby automatically schedules Calcium at least 4 hours later (After Lunch)!",
     doctorQuestion:
       "Confirming I should take my Thyroid pill early morning empty stomach and keep Calcium/Iron 4+ hours later after lunch.",
   },

@@ -305,7 +305,7 @@ export function parseSaltComposition(saltStr: string | null | undefined): Parsed
 }
 
 /**
- * Returns live row counts across the 3 compiled clinical tables in matra.db.
+ * Returns live row counts across the 3 compiled clinical tables in tabby.db.
  */
 export function getDbStats(): DbCoreStats {
   if (cachedStats) {

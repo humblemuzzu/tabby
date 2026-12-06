@@ -9,7 +9,7 @@ import {
   X,
   Building2,
 } from "lucide-react";
-import type { GenericSavingsSummary, LanguageCode } from "@matra/shared";
+import type { GenericSavingsSummary, LanguageCode } from "@tabby/shared";
 
 interface PharmacistCardModalProps {
   open: boolean;
@@ -39,7 +39,7 @@ export function PharmacistCardModal({
 
   const buildCopyText = () => {
     const lines: string[] = [
-      "JAN AUSHADHI / WHO-GMP GENERIC REQUEST CARD (MATRA)",
+      "JAN AUSHADHI / WHO-GMP GENERIC REQUEST CARD (TABBY)",
       "Kripya mujhe isi exact chemical salt aur strength ki WHO-GMP certified Jan Aushadhi / generic dawai dijiye.",
       "",
       "ELIGIBLE GENERIC SALTS:",

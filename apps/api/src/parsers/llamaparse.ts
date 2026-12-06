@@ -1,5 +1,5 @@
 // ============================================================================
-// MATRA — LlamaParse REST API v2 (OCRia-1.5) PDF Lab Report Parser
+// TABBY — LlamaParse REST API v2 (OCRia-1.5) PDF Lab Report Parser
 // Uploads PDF via /api/v2/parse/upload (tier: "agentic", version: "latest")
 // and polls /api/v2/parse/{jobId} until completion. Returns null gracefully
 // on missing key, timeout, or API error so Claude native PDF takes over.

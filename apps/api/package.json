@@ -1,5 +1,5 @@
 {
-  "name": "@matra/api",
+  "name": "@tabby/api",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",
     "@elysiajs/cors": "^1.2.0",
-    "@matra/shared": "workspace:*",
+    "@tabby/shared": "workspace:*",
     "elysia": "^1.2.0"
   },
   "devDependencies": {

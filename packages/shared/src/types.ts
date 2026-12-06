@@ -1,5 +1,5 @@
 // ============================================================================
-// MATRA — Canonical Shared TypeScript Data Contracts
+// TABBY — Canonical Shared TypeScript Data Contracts
 // Single Source of Truth across Bun/Elysia API & Vite/React 19 Web SPA
 // ============================================================================
 
@@ -172,7 +172,7 @@ export interface PipelineTelemetry {
   rxNormHits: number;
 }
 
-export interface MatraAnalysisResult {
+export interface TabbyAnalysisResult {
   analysisId: string;
   caseLabel?: string;
   analyzedAtIso: string;

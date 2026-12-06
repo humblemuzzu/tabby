@@ -1,5 +1,5 @@
 import { Database, RotateCcw, ShieldCheck, Type } from "lucide-react";
-import type { DbStatsResponse, LanguageCode } from "@matra/shared";
+import type { DbStatsResponse, LanguageCode } from "@tabby/shared";
 
 export interface HeaderProps {
   language: LanguageCode;
@@ -46,7 +46,7 @@ export function Header({
   return (
     <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        {/* Left: Matra Geometric Mark + Clinical Trust Pills */}
+        {/* Left: Tabby Geometric Mark + Clinical Trust Pills */}
         <div className="flex items-center gap-3 sm:gap-4">
           <div className="flex items-center gap-2.5">
             <div
@@ -78,10 +78,10 @@ export function Header({
             <div className="leading-tight">
               <div className="flex items-baseline gap-1.5">
                 <span className="text-lg font-extrabold tracking-tight text-[#0F172A]">
-                  Matra
+                  Tabby
                 </span>
                 <span className="text-sm font-semibold text-[#0D6E6E]">
-                  मात्रा
+                  टैबी
                 </span>
               </div>
               <p className="hidden text-[11px] font-medium tracking-wide text-slate-500 sm:block">

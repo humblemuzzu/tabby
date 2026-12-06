@@ -1,5 +1,5 @@
 // ============================================================================
-// MATRA — ElysiaJS Clinical Intelligence API Server
+// TABBY — ElysiaJS Clinical Intelligence API Server
 // Zero database storage of patient documents (DPDP Act 2023 compliant).
 // Orchestrates parallel Vision/LlamaParse extraction, NIH RxNorm + OpenFDA
 // enrichment, deterministic SQLite FTS5/DDInter clinical auditing, and
@@ -15,12 +15,12 @@ import {
   type DbStatsResponse,
   type FdaCitation,
   type LanguageCode,
-  type MatraAnalysisResult,
+  type TabbyAnalysisResult,
   type PatientContext,
   type PipelineTelemetry,
   type RawExtractedBiomarker,
   type RawExtractedMedication,
-} from "@matra/shared";
+} from "@tabby/shared";
 
 import { getDbStats, searchIndianMedicines } from "./db/queries";
 import { runClinicalEngine } from "./clinical/engine";
@@ -156,7 +156,7 @@ function collectUniqueMolecules(rawMedications: RawExtractedMedication[]): strin
 }
 
 export const app = new Elysia({
-  name: "matra-api",
+  name: "tabby-api",
   serve: {
     maxRequestBodySize: 25 * 1024 * 1024, // 25 MB for high-res Rx photos & multi-page lab PDFs
     idleTimeout: 120, // Allow full LlamaParse + Claude Vision + OpenFDA pipeline to complete
@@ -169,7 +169,7 @@ export const app = new Elysia({
   // --------------------------------------------------------------------------
   .get("/api/health", () => ({
     status: "ok" as const,
-    service: "matra-api" as const,
+    service: "tabby-api" as const,
     uptimeMs: Date.now() - STARTED_AT,
   }))
 
@@ -331,8 +331,8 @@ export const app = new Elysia({
 
       const totalPipelineMs = Math.round(performance.now() - pipelineStart);
 
-      // 5) Complete MatraAnalysisResult
-      const result: MatraAnalysisResult = {
+      // 5) Complete TabbyAnalysisResult
+      const result: TabbyAnalysisResult = {
         analysisId: crypto.randomUUID(),
         analyzedAtIso: new Date().toISOString(),
         overallSafetyScore: engineResult.overallSafetyScore,
@@ -357,7 +357,7 @@ export const app = new Elysia({
       return result;
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unexpected analysis pipeline failure";
-      console.error("[Matra API] /api/analyze error:", err);
+      console.error("[Tabby API] /api/analyze error:", err);
       set.status = 500;
       return {
         error: `Analysis failed: ${message}`,
@@ -400,7 +400,7 @@ if (import.meta.main) {
   }
 
   console.log("┌─────────────────────────────────────────────────────────────────────┐");
-  console.log(`│  MATRA API (ElysiaJS + Bun) listening on http://localhost:${String(PORT).padEnd(10)}│`);
+  console.log(`│  TABBY API (ElysiaJS + Bun) listening on http://localhost:${String(PORT).padEnd(10)}│`);
   console.log(`│  ${dbSummary.padEnd(67)}│`);
   console.log(
     `│  Keys -> Anthropic: ${process.env.ANTHROPIC_API_KEY?.trim() ? "ON " : "OFF"} | LlamaParse: ${

@@ -18,7 +18,7 @@ const DEFAULT_CONTEXT: PatientContext = {
   language: "en",
 };
 
-describe("Matra SQLite FTS5 Query Layer (matra.db)", () => {
+describe("Tabby SQLite FTS5 Query Layer (tabby.db)", () => {
   test("getDbStats() returns 253k+ Indian medicines, 2,400+ Jan Aushadhi, 137k+ DDInter pairs", () => {
     const stats = getDbStats();
     expect(stats.dbReady).toBe(true);
@@ -131,7 +131,7 @@ describe("Matra SQLite FTS5 Query Layer (matra.db)", () => {
   });
 });
 
-describe("Matra Deterministic Clinical Engine (8 Stages)", () => {
+describe("Tabby Deterministic Clinical Engine (8 Stages)", () => {
   test("(a) Clopidogrel + Aceclofenac MAJOR bleed, (b) Metformin + Creatinine 1.7 Drug-Lab conflict, (c) Levothyroxine + Calcium auto-shifted to Afternoon + NTI guard", () => {
     const rawMedications: RawExtractedMedication[] = [
       {

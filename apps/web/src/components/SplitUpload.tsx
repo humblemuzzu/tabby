@@ -18,7 +18,7 @@ import {
   DEMO_CASE_META,
   type DbStatsResponse,
   type PatientContext,
-} from "@matra/shared";
+} from "@tabby/shared";
 import {
   fileToBase64,
   preprocessPrescriptionImage,
@@ -622,7 +622,7 @@ export function SplitUpload({
               </>
             ) : (
               <>
-                <span>Run Matra Verification</span>
+                <span>Run Tabby Verification</span>
                 <ArrowRight className="h-4 w-4" />
               </>
             )}
