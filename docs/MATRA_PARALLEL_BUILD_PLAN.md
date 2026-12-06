@@ -44,6 +44,6 @@
 Because `data/matra.db` is gitignored, `apps/api/src/db/database.ts` MUST resolve the DB path in this order:
 1. `process.env.MATRA_DB_PATH`
 2. `path.resolve(import.meta.dir, "../../../../data/matra.db")`
-3. Fallback: `/Users/apple/Documents/muzz/data/matra.db`
+3. Fallback: `/Users/apple/Documents/muzz/matra/data/matra.db`
 
 This ensures unit tests and dev runs work seamlessly both inside isolated agent worktrees AND in the main repository!
