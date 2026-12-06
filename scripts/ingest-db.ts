@@ -307,7 +307,7 @@ async function main() {
     .get();
   const sampleJa = db
     .query(
-      `SELECT generic_name, mrp_inr, unit_size FROM jan_aushadhi_fts f JOIN jan_aushadhi j ON f.rowid = j.id WHERE jan_aushadhi_fts MATCH 'telmisartan AND 40' LIMIT 1`
+      `SELECT j.generic_name, j.mrp_inr, j.unit_size FROM jan_aushadhi_fts f JOIN jan_aushadhi j ON f.rowid = j.id WHERE jan_aushadhi_fts MATCH 'telmisartan AND 40' LIMIT 1`
     )
     .get();
   const sampleDdi = db
