@@ -1,35 +1,33 @@
-import { Database, RotateCcw, ShieldCheck, Type } from "lucide-react";
-import type { DbStatsResponse, LanguageCode } from "@tabby/shared";
+import * as Dialog from "@radix-ui/react-dialog";
+import { Check, ChevronRight, FileCheck2, Languages, Lock, Menu, Pill, ShieldCheck, Type, X } from "lucide-react";
+import { DEMO_CASE_META, type DbStatsResponse, type LanguageCode, type TabbyAnalysisResult } from "@tabby/shared";
+import { workspaceTabs, type WorkspaceTab } from "../lib/sections";
+import { Eyebrow, LANGUAGES, Pill3D, cx } from "./ui";
+import { DEMO_ART } from "./HomeView";
 
 export interface HeaderProps {
   language: LanguageCode;
   onLanguageChange: (l: LanguageCode) => void;
   elderMode: boolean;
   onToggleElderMode: () => void;
-  hasResult: boolean;
-  onWipeSession: () => void;
+  result: TabbyAnalysisResult | null;
+  activeTab: WorkspaceTab;
+  onSelectTab: (t: WorkspaceTab) => void;
+  onHome: () => void;
+  onStartCheck: () => void;
+  onLoadDemo: (id: string) => void;
   stats: DbStatsResponse | null;
 }
 
-const LANGUAGES: { code: LanguageCode; label: string; ariaLabel: string }[] = [
-  { code: "en", label: "EN", ariaLabel: "English" },
-  { code: "hi", label: "हिन्दी", ariaLabel: "Hindi" },
-  { code: "gu", label: "ગુજરાતી", ariaLabel: "Gujarati" },
-];
-
-function formatRecordCount(stats: DbStatsResponse | null): string {
-  if (!stats) return "393k+ Clinical Records";
-  const total =
-    stats.indianMedicinesCount +
-    stats.janAushadhiCount +
-    stats.ddiPairsCount +
-    stats.biomarkersCount +
-    stats.lasaRulesCount;
-  if (total <= 0) return "393k+ Clinical Records";
-  if (total >= 1000) {
-    return `${Math.floor(total / 1000).toLocaleString("en-IN")}k+ Clinical Records`;
-  }
-  return `${total.toLocaleString("en-IN")} Clinical Records`;
+function trustItems(stats: DbStatsResponse | null) {
+  const brands = stats?.indianMedicinesCount ?? 253973;
+  return [
+    { icon: Lock, text: "Your files are never stored" },
+    { icon: Pill, text: `Checked against ${brands.toLocaleString("en-IN")} Indian medicines` },
+    { icon: ShieldCheck, text: "Warnings sourced from official drug labels" },
+    { icon: Languages, text: "Read aloud in English, हिन्दी and ગુજરાતી" },
+    { icon: FileCheck2, text: "Government Jan Aushadhi prices" },
+  ];
 }
 
 export function Header({
@@ -37,167 +35,199 @@ export function Header({
   onLanguageChange,
   elderMode,
   onToggleElderMode,
-  hasResult,
-  onWipeSession,
+  result,
+  activeTab,
+  onSelectTab,
+  onHome,
+  onStartCheck,
+  onLoadDemo,
   stats,
 }: HeaderProps) {
-  const recordsLabel = formatRecordCount(stats);
+  const items = trustItems(stats);
+  const activeLang = LANGUAGES.find((l) => l.code === language) ?? LANGUAGES[0];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-        {/* Left: Tabby Geometric Mark + Clinical Trust Pills */}
-        <div className="flex items-center gap-3 sm:gap-4">
-          <div className="flex items-center gap-2.5">
-            <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0D6E6E] shadow-xs"
-              aria-hidden="true"
-            >
-              <svg
-                viewBox="0 0 32 32"
-                className="h-5 w-5"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M16 5.5V26.5M5.5 16H26.5"
-                  stroke="#FFFFFF"
-                  strokeWidth="3.2"
-                  strokeLinecap="round"
-                />
-                <circle
-                  cx="16"
-                  cy="16"
-                  r="4"
-                  fill="#0D6E6E"
-                  stroke="#FFFFFF"
-                  strokeWidth="2.2"
-                />
-              </svg>
-            </div>
-            <div className="leading-tight">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-lg font-extrabold tracking-tight text-[#0F172A]">
-                  Tabby
-                </span>
-                <span className="text-sm font-semibold text-[#0D6E6E]">
-                  टैबी
-                </span>
-              </div>
-              <p className="hidden text-[11px] font-medium tracking-wide text-slate-500 sm:block">
-                Clinical Verification &amp; Salt Audit
-              </p>
-            </div>
-          </div>
-
-          <div className="hidden h-5 w-px bg-[#E2E8F0] md:block" />
-
-          {/* DPDP Zero-Retention & Live DB Count Badges */}
-          <div className="hidden items-center gap-2 md:flex">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-[#059669]"
-              title="Documents are processed in ephemeral memory and wiped on reset — zero cloud storage."
-            >
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-              DPDP Zero-Retention
+    <>
+      <div className="no-print overflow-hidden bg-canvas" aria-label="Why Tabby">
+        <div className="flex w-max animate-marquee items-center gap-16 py-2.5 pl-8 text-[13px] text-ink">
+          {[...items, ...items].map((item, idx) => (
+            <span key={idx} className="flex items-center gap-2 whitespace-nowrap" aria-hidden={idx >= items.length}>
+              <item.icon className="h-4 w-4" strokeWidth={2} />
+              {item.text}
             </span>
-
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F7F9FA] px-2.5 py-1 font-mono text-xs font-medium text-slate-700 tabular-nums"
-              title={
-                stats
-                  ? `${stats.indianMedicinesCount.toLocaleString("en-IN")} Indian Brands • ${stats.ddiPairsCount.toLocaleString("en-IN")} DDI Pairs • ${stats.janAushadhiCount.toLocaleString("en-IN")} Jan Aushadhi SKUs`
-                  : "Local clinical SQLite database"
-              }
-            >
-              <Database className="h-3.5 w-3.5 shrink-0 text-[#0D6E6E]" />
-              {recordsLabel}
-            </span>
-          </div>
+          ))}
         </div>
+      </div>
 
-        {/* Right: Language Switcher + Elder Text Toggle + Wipe Session */}
-        <div className="no-print flex flex-wrap items-center gap-2 sm:gap-2.5">
-          {/* Segmented EN | हिन्दी | ગુજરાતી Switcher */}
-          <div
-            role="radiogroup"
-            aria-label="Output language"
-            className="inline-flex items-center rounded-lg border border-[#E2E8F0] bg-[#F7F9FA] p-0.5"
-          >
-            {LANGUAGES.map((item) => {
-              const active = language === item.code;
-              return (
-                <button
-                  key={item.code}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  aria-label={item.ariaLabel}
-                  onClick={() => onLanguageChange(item.code)}
-                  className={`cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
-                    active
-                      ? "bg-[#0D6E6E] text-white shadow-xs"
-                      : "text-slate-600 hover:bg-white hover:text-[#0F172A]"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Elder Text Toggle */}
-          <button
-            type="button"
-            onClick={onToggleElderMode}
-            aria-pressed={elderMode}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-              elderMode
-                ? "border-[#0D6E6E] bg-[#F0FDFA] text-[#0D6E6E]"
-                : "border-[#E2E8F0] bg-white text-slate-700 hover:border-slate-300 hover:bg-[#F7F9FA]"
-            }`}
-            title="Scale text up to 18-20px for comfortable reading by parents & seniors"
-          >
-            <Type className="h-3.5 w-3.5" />
-            <span>Elder Text</span>
-            <span
-              className={`ml-0.5 rounded px-1 py-0.2 font-mono text-[10px] ${
-                elderMode
-                  ? "bg-[#0D6E6E] text-white"
-                  : "bg-slate-100 text-slate-500"
-              }`}
-            >
-              {elderMode ? "ON" : "A+"}
-            </span>
-          </button>
-
-          {/* New Scan / Wipe Session */}
-          {hasResult && (
+      <Dialog.Root>
+        <header
+          className={cx(
+            "no-print sticky top-0 z-40 rounded-t-[20px] backdrop-blur-md",
+            result ? "bg-canvas/90" : "bg-paper/90"
+          )}
+        >
+          <div className="mx-auto flex h-[72px] max-w-[1400px] items-center justify-between px-5 sm:px-8 lg:px-10">
             <button
               type="button"
-              onClick={onWipeSession}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-[#DC2626] transition-colors hover:border-red-300 hover:bg-red-100"
-              title="Wipe current session data from memory and start a fresh scan"
+              onClick={onHome}
+              className="font-brand text-[30px] leading-none font-extrabold tracking-[-0.03em] text-ink"
+              aria-label="Tabby home"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>New Scan / Wipe</span>
+              tabby
             </button>
-          )}
-        </div>
-      </div>
 
-      {/* Compact mobile trust bar */}
-      <div className="flex items-center justify-between border-t border-[#E2E8F0]/70 bg-[#F7F9FA] px-4 py-1.5 text-[11px] md:hidden">
-        <span className="inline-flex items-center gap-1 font-semibold text-[#059669]">
-          <ShieldCheck className="h-3 w-3" />
-          DPDP Zero-Retention
-        </span>
-        <span className="inline-flex items-center gap-1 font-mono text-slate-600 tabular-nums">
-          <Database className="h-3 w-3 text-[#0D6E6E]" />
-          {recordsLabel}
-        </span>
-      </div>
-    </header>
+            <div className="flex items-center gap-2">
+              <Dialog.Trigger asChild>
+                <button
+                  type="button"
+                  className="hidden h-10 items-center rounded-full bg-paper px-4 text-[15px] text-ink shadow-soft ring-1 ring-line hover:ring-ink/30 sm:inline-flex"
+                >
+                  {activeLang.native}
+                </button>
+              </Dialog.Trigger>
+              <Dialog.Trigger asChild>
+                <button type="button" aria-label="Open menu" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-mist">
+                  <Menu className="h-6 w-6" strokeWidth={2} />
+                </button>
+              </Dialog.Trigger>
+            </div>
+          </div>
+        </header>
+
+        <Dialog.Portal>
+          <Dialog.Overlay className="drawer-overlay fixed inset-0 z-50 bg-ink/45" />
+          <Dialog.Content className="drawer-panel fixed inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col gap-2 overflow-y-auto bg-canvas p-2 focus:outline-none">
+            <div className="rounded-[20px] bg-paper px-6 pt-6 pb-4">
+              <div className="flex items-center justify-between">
+                <Dialog.Title className="text-[28px] font-medium tracking-[-0.01em] text-ink">Menu</Dialog.Title>
+                <Dialog.Close aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-mist">
+                  <X className="h-6 w-6" strokeWidth={2} />
+                </Dialog.Close>
+              </div>
+              <Dialog.Description className="sr-only">Navigate Tabby, change language and reading size.</Dialog.Description>
+
+              {result ? (
+                <>
+                  <Eyebrow className="mt-8 mb-2">Your results</Eyebrow>
+                  <ul>
+                    {workspaceTabs(result).map((tab) => (
+                      <li key={tab.value}>
+                        <Dialog.Close asChild>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSelectTab(tab.value);
+                              document.getElementById("result-sections")?.scrollIntoView({ behavior: "smooth" });
+                            }}
+                            className="flex w-full items-center justify-between py-3.5 text-left text-[22px] text-ink"
+                          >
+                            <span className={cx(activeTab === tab.value && "underline underline-offset-4")}>{tab.label}</span>
+                            <ChevronRight className="h-5 w-5" strokeWidth={2.25} />
+                          </button>
+                        </Dialog.Close>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+
+              <Eyebrow className="mt-8 mb-2">Explore</Eyebrow>
+              <ul>
+                <li>
+                  <Dialog.Close asChild>
+                    <button type="button" onClick={onStartCheck} className="flex w-full items-center justify-between py-3.5 text-left text-[22px] text-ink">
+                      Check my medicines
+                      <ChevronRight className="h-5 w-5" strokeWidth={2.25} />
+                    </button>
+                  </Dialog.Close>
+                </li>
+                <li>
+                  <Dialog.Close asChild>
+                    <button type="button" onClick={onHome} className="flex w-full items-center justify-between py-3.5 text-left text-[22px] text-ink">
+                      Home
+                      <ChevronRight className="h-5 w-5" strokeWidth={2.25} />
+                    </button>
+                  </Dialog.Close>
+                </li>
+              </ul>
+
+              <Eyebrow className="mt-8 mb-2">Language</Eyebrow>
+              <ul role="radiogroup" aria-label="Language">
+                {LANGUAGES.map((lang) => (
+                  <li key={lang.code}>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={language === lang.code}
+                      onClick={() => onLanguageChange(lang.code)}
+                      className="flex w-full items-center justify-between py-3 text-left text-[20px] text-ink"
+                    >
+                      <span>
+                        {lang.native}
+                        {lang.code !== "en" ? <span className="ml-2 text-base text-ink-muted">{lang.label}</span> : null}
+                      </span>
+                      {language === lang.code ? (
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-paper">
+                          <Check className="h-4 w-4" strokeWidth={3} />
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              <Eyebrow className="mt-8 mb-2">Reading</Eyebrow>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={elderMode}
+                onClick={onToggleElderMode}
+                className="flex w-full items-center justify-between py-3 text-left text-[20px] text-ink"
+              >
+                <span className="flex items-center gap-3">
+                  <Type className="h-5 w-5" />
+                  Large text for parents
+                </span>
+                <span className={cx("relative h-7 w-12 rounded-full transition-colors", elderMode ? "bg-ink" : "bg-line")}>
+                  <span
+                    className={cx(
+                      "absolute top-1 h-5 w-5 rounded-full bg-paper shadow-soft transition-transform",
+                      elderMode ? "translate-x-6" : "translate-x-1"
+                    )}
+                  />
+                </span>
+              </button>
+            </div>
+
+            <div className="rounded-[20px] bg-paper px-4 pt-6 pb-4">
+              <Eyebrow className="mb-4 px-2">Try a sample patient</Eyebrow>
+              <div className="flex gap-3 overflow-x-auto pb-1">
+                {DEMO_CASE_META.map((demo) => {
+                  const art = DEMO_ART[demo.id];
+                  return (
+                    <Dialog.Close asChild key={demo.id}>
+                      <button
+                        type="button"
+                        onClick={() => onLoadDemo(demo.id)}
+                        className="flex h-[200px] w-[160px] shrink-0 flex-col justify-between rounded-field bg-mist p-3 text-left"
+                      >
+                        <span className="flex gap-1.5">
+                          <span className="rounded-full bg-paper px-2 py-0.5 text-xs">Sample</span>
+                        </span>
+                        <span className="flex justify-center">
+                          {art ? <Pill3D {...art.pill} size={52} /> : null}
+                        </span>
+                        <span className="text-[15px] leading-tight text-ink">{art?.name ?? demo.title}</span>
+                      </button>
+                    </Dialog.Close>
+                  );
+                })}
+              </div>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </>
   );
 }
 

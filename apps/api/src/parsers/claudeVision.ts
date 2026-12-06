@@ -28,7 +28,9 @@ import type {
 
 import type { TabbyRuntimeEnv } from "../db/driver";
 
-const DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-5-20250929";
+// Official latest Dec 2026 fast multimodal Claude model (supports native Vision, PDF, 1M context, adaptive thinking).
+// Override via CLAUDE_MODEL=claude-fable-5-2 or claude-opus-5-5 in .env / Cloudflare Worker secrets.
+const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5";
 
 const VALID_MEAL_RELATIONS = new Set<MealRelation>([
   "EMPTY_STOMACH",
@@ -313,10 +315,12 @@ export async function extractPrescriptionViaClaude(
           },
         };
 
+  // Official Claude 5.x (Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5) rules:
+  // - NEVER pass temperature, top_p, or top_k (returns HTTP 400!).
+  // - Control reasoning depth & latency via output_config.effort.
   const response = await client.messages.create({
     model: getModel(env),
-    max_tokens: 4096,
-    temperature: 0.1,
+    max_tokens: 8192,
     system: RX_SYSTEM_PROMPT,
     messages: [
       {
@@ -324,6 +328,7 @@ export async function extractPrescriptionViaClaude(
         content: [mediaBlock, { type: "text", text: RX_USER_PROMPT }],
       },
     ],
+    ...({ output_config: { effort: "medium" } } as Record<string, unknown>),
   });
 
   const rawText = collectTextFromResponse(response);
@@ -415,8 +420,7 @@ export async function extractBiomarkersFromMarkdownOrPdf(input: {
 
   const response = await client.messages.create({
     model: getModel(input.env),
-    max_tokens: 4096,
-    temperature: 0.0,
+    max_tokens: 8192,
     system: LAB_SYSTEM_PROMPT,
     messages: [
       {
@@ -424,6 +428,7 @@ export async function extractBiomarkersFromMarkdownOrPdf(input: {
         content: contentBlocks,
       },
     ],
+    ...({ output_config: { effort: "medium" } } as Record<string, unknown>),
   });
 
   const rawText = collectTextFromResponse(response);
@@ -905,10 +910,10 @@ Output strictly valid JSON only.`;
 
     const response = await client.messages.create({
       model: getModel(env),
-      max_tokens: 4096,
-      temperature: 0.3,
+      max_tokens: 8192,
       system: MULTILINGUAL_SYSTEM_PROMPT,
       messages: [{ role: "user", content: userPrompt }],
+      ...({ output_config: { effort: "low" } } as Record<string, unknown>),
     });
 
     const rawText = collectTextFromResponse(response);

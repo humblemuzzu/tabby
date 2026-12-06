@@ -1,27 +1,49 @@
 @import "tailwindcss";
 
+/* Values eyeballed from the Hims reference screenshots (1512px-wide retina captures), not measured. */
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: "Figtree", "Noto Sans Devanagari", "Noto Sans Gujarati", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-brand: "Fraunces", Georgia, serif;
 
-  --color-canvas: #f7f9fa;
-  --color-surface: #ffffff;
-  --color-ink: #0f172a;
-  --color-ink-muted: #475569;
-  --color-border-hairline: #e2e8f0;
+  --color-paper: #ffffff;
+  --color-canvas: #f8f7f4;
+  --color-cream: #f6f4ee;
+  --color-cream-deep: #efe7dc;
+  --color-mist: #f0eeea;
+  --color-line: #e8e5de;
 
-  --color-clinical-teal: #0d6e6e;
-  --color-clinical-teal-hover: #0f766e;
-  --color-clinical-teal-soft: #f0fdfa;
-  --color-savings-emerald: #059669;
-  --color-alert-crimson: #dc2626;
-  --color-caution-amber: #d97706;
+  --color-ink: #1a1a1a;
+  --color-ink-soft: #4a4744;
+  --color-ink-muted: #7a7670;
+
+  --color-mustard: #c8925a;
+  --color-leaf: #13894f;
+  --color-navy: #2c4a5e;
+  --color-rust: #c4693a;
+  --color-sky: #a9b9cb;
+  --color-sunset: #e0895a;
+
+  --color-danger: #b3372b;
+  --color-danger-soft: #fbece8;
+  --color-caution: #9a5c14;
+  --color-caution-soft: #fbf0e0;
+  --color-good: #1f7a4d;
+  --color-good-soft: #e8f3ec;
+
+  --radius-tile: 24px;
+  --radius-card: 24px;
+  --radius-field: 16px;
+
+  --shadow-soft: 0 1px 2px rgb(26 26 26 / 0.04), 0 8px 28px rgb(26 26 26 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(26 26 26 / 0.05), 0 16px 40px rgb(26 26 26 / 0.1);
+
+  --animate-marquee: tabby-marquee 40s linear infinite;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: var(--color-canvas);
+    background-color: var(--color-paper);
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -31,8 +53,23 @@
   body {
     margin: 0;
     min-height: 100vh;
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-mustard) 30%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
   }
 }
 
@@ -40,78 +77,26 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ============================================================================
-   ELDER-FRIENDLY READABILITY MODE (Parents & Seniors)
-   Smoothly scales readable body & card copy to 18px-20px with generous leading
-   ============================================================================ */
-.elder-mode {
-  font-size: 18px;
-  line-height: 1.65;
+.tile-surface {
+  background: linear-gradient(180deg, #f9f8f3 0%, var(--color-cream) 100%);
 }
 
-.elder-mode p,
-.elder-mode li,
-.elder-mode td,
-.elder-mode dd {
-  font-size: 1.125rem;
-  line-height: 1.65;
+.glass {
+  background: rgb(255 255 255 / 0.28);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
 }
 
-.elder-mode .text-xs {
-  font-size: 0.95rem !important;
-  line-height: 1.45 !important;
+.sunset-gradient {
+  background: linear-gradient(180deg, var(--color-sky) 0%, #c7b3a6 55%, var(--color-sunset) 100%);
 }
 
-.elder-mode .text-sm {
-  font-size: 1.125rem !important;
-  line-height: 1.6 !important;
-}
-
-.elder-mode .text-base {
-  font-size: 1.25rem !important;
-  line-height: 1.6 !important;
-}
-
-.elder-mode .text-slate-500,
-.elder-mode .text-slate-600 {
-  color: #334155 !important;
-}
-
-.elder-mode button,
-.elder-mode input[type="checkbox"] {
-  min-height: 40px;
-}
-
-.elder-mode input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
-  min-height: 20px;
-}
-
-/* ============================================================================
-   SUBTLE CLINICAL ANIMATIONS (Scan-line, Waveform, Radix Accordion)
-   ============================================================================ */
-@keyframes tabby-scan-line {
-  0% {
-    transform: translateX(-100%);
+@keyframes tabby-marquee {
+  from {
+    transform: translateX(0);
   }
-  50% {
-    transform: translateX(0%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes tabby-waveform {
-  0%,
-  100% {
-    transform: scaleY(0.35);
-    opacity: 0.6;
-  }
-  50% {
-    transform: scaleY(1);
-    opacity: 1;
+  to {
+    transform: translateX(-50%);
   }
 }
 
@@ -137,8 +122,34 @@
   }
 }
 
-.animate-scan-line {
-  animation: tabby-scan-line 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+@keyframes tabby-drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes tabby-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tabby-waveform {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
 }
 
 .animate-waveform {
@@ -146,17 +157,68 @@
   transform-origin: center bottom;
 }
 
+.accordion-content {
+  overflow: hidden;
+}
+
 .accordion-content[data-state="open"] {
-  animation: tabby-accordion-down 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: tabby-accordion-down 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .accordion-content[data-state="closed"] {
   animation: tabby-accordion-up 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ============================================================================
-   PRINT STYLESHEET — Crisp 1-Page Refrigerator Pill Chart & Pharmacist Card
-   ============================================================================ */
+.drawer-panel[data-state="open"] {
+  animation: tabby-drawer-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.drawer-overlay[data-state="open"] {
+  animation: tabby-fade-in 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Elder mode: larger, darker reading text for parents. */
+.elder-mode {
+  font-size: 18px;
+}
+
+.elder-mode p,
+.elder-mode li,
+.elder-mode td {
+  line-height: 1.65;
+}
+
+.elder-mode .text-xs {
+  font-size: 0.95rem !important;
+}
+
+.elder-mode .text-sm {
+  font-size: 1.1rem !important;
+}
+
+.elder-mode .text-base {
+  font-size: 1.25rem !important;
+}
+
+.elder-mode .text-ink-muted {
+  color: var(--color-ink-soft) !important;
+}
+
+.elder-mode button {
+  min-height: 44px;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -171,14 +233,14 @@
   html,
   body {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #1a1a1a !important;
     font-size: 11pt !important;
-    line-height: 1.35 !important;
   }
 
   .no-print,
-  header button,
+  header,
   nav,
+  footer,
   [role="tablist"] {
     display: none !important;
   }
@@ -194,16 +256,8 @@
   }
 
   section,
-  article,
-  .clinical-card {
+  article {
     box-shadow: none !important;
-    border-color: #cbd5e1 !important;
     break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  a {
-    color: #0d6e6e !important;
-    text-decoration: none !important;
   }
 }

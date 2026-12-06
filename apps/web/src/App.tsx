@@ -1,15 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
-import {
-  Activity,
-  AlertCircle,
-  CalendarClock,
-  FileText,
-  IndianRupee,
-  Lock,
-  ShieldAlert,
-  X,
-} from "lucide-react";
+import { AlertCircle, ChevronRight, X } from "lucide-react";
 import {
   DEMO_CASE_META,
   DEMO_CASES,
@@ -18,28 +9,26 @@ import {
   type TabbyAnalysisResult,
   type PatientContext,
 } from "@tabby/shared";
-import {
-  analyzeDocuments,
-  fetchDbStats,
-  fetchDemoCase,
-} from "./lib/api";
+import { analyzeDocuments, fetchDbStats, fetchDemoCase } from "./lib/api";
 import { Header } from "./components/Header";
+import { HomeView, type UploadMode } from "./components/HomeView";
 import { SplitUpload } from "./components/SplitUpload";
-import { LiveMedicineSearch } from "./components/LiveMedicineSearch";
 import { ExecutiveStrip } from "./components/ExecutiveStrip";
 import { SafetyAuditTab } from "./components/SafetyAuditTab";
 import { RxDecoderTab } from "./components/RxDecoderTab";
 import { BiomarkerXRayTab } from "./components/BiomarkerXRayTab";
 import { JanAushadhiTab } from "./components/JanAushadhiTab";
 import { PillScheduleVoiceTab } from "./components/PillScheduleVoiceTab";
+import { Button, cx } from "./components/ui";
+import { workspaceTabs, type WorkspaceTab } from "./lib/sections";
 
-type WorkspaceTab = "safety" | "rx" | "lab" | "savings" | "schedule";
+type View = "home" | "upload";
 
 const ANALYSIS_STAGES = [
-  "Enhancing handwriting contrast...",
-  "Decoding Rx & parsing PDF (OCRia-1.5)...",
-  "Querying 253,973 Indian drugs & 137k DDInter pairs...",
-  "Verifying OpenFDA labels & generating Hindi/Gujarati brief...",
+  "Reading the handwriting",
+  "Matching each medicine",
+  "Checking for clashes",
+  "Finding cheaper options",
 ];
 
 const INITIAL_CONTEXT: PatientContext = {
@@ -51,12 +40,8 @@ const INITIAL_CONTEXT: PatientContext = {
 };
 
 function pickDefaultTab(data: TabbyAnalysisResult): WorkspaceTab {
-  if (data.safetyAlerts.length > 0) {
-    return "safety";
-  }
-  if (data.medications.length === 0 && data.biomarkers.length > 0) {
-    return "lab";
-  }
+  if (data.safetyAlerts.length > 0) return "safety";
+  if (data.medications.length === 0 && data.biomarkers.length > 0) return "lab";
   return "schedule";
 }
 
@@ -66,6 +51,8 @@ export function App() {
   const [elderMode, setElderMode] = useState(false);
   const [context, setContext] = useState<PatientContext>(INITIAL_CONTEXT);
   const [result, setResult] = useState<TabbyAnalysisResult | null>(null);
+  const [view, setView] = useState<View>("home");
+  const [uploadMode, setUploadMode] = useState<UploadMode>("rx");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [activeStage, setActiveStage] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -80,35 +67,24 @@ export function App() {
     }
   }, []);
 
-  // Load live Indian clinical DB stats on mount
   useEffect(() => {
     let mounted = true;
     fetchDbStats()
       .then((data) => {
         if (mounted) setStats(data);
       })
-      .catch(() => {
-        // Non-fatal: UI still loads cleanly while backend boots
-      });
+      .catch(() => {});
     return () => {
       mounted = false;
     };
   }, []);
 
-  // Reflect Elder Mode cleanly at root document level
   useEffect(() => {
     document.documentElement.classList.toggle("elder-mode", elderMode);
-    return () => {
-      document.documentElement.classList.remove("elder-mode");
-    };
+    return () => document.documentElement.classList.remove("elder-mode");
   }, [elderMode]);
 
-  // Cleanup stage animation interval on unmount
-  useEffect(() => {
-    return () => {
-      clearStageTimer();
-    };
-  }, [clearStageTimer]);
+  useEffect(() => clearStageTimer, [clearStageTimer]);
 
   const handleLanguageChange = useCallback((nextLang: LanguageCode) => {
     setLanguage(nextLang);
@@ -117,74 +93,63 @@ export function App() {
 
   const handleContextChange = useCallback((nextCtx: PatientContext) => {
     setContext(nextCtx);
-    if (nextCtx.language !== language) {
-      setLanguage(nextCtx.language);
-    }
-  }, [language]);
-
-  const handleToggleElderMode = useCallback(() => {
-    setElderMode((prev) => !prev);
+    setLanguage(nextCtx.language);
   }, []);
 
-  const handleWipeSession = useCallback(() => {
+  const goHome = useCallback(() => {
     clearStageTimer();
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     setResult(null);
     setError(null);
     setIsAnalyzing(false);
     setActiveStage("");
     setActiveTab("safety");
+    setView("home");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [clearStageTimer]);
+
+  const openUpload = useCallback((mode: UploadMode) => {
+    setUploadMode(mode);
+    setResult(null);
+    setError(null);
+    setView("upload");
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const showResult = useCallback((data: TabbyAnalysisResult) => {
+    setResult(data);
+    setActiveTab(pickDefaultTab(data));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
 
   const handleLoadDemo = useCallback(
     async (id: string) => {
       setError(null);
       setIsAnalyzing(true);
-      setActiveStage("Loading clinical showcase case...");
+      setActiveStage("Opening sample patient");
 
       const meta = DEMO_CASE_META.find((item) => item.id === id);
-      if (meta) {
-        setLanguage(meta.defaultLanguage);
-        setContext((prev) => ({ ...prev, language: meta.defaultLanguage }));
-      }
+      if (meta) handleLanguageChange(meta.defaultLanguage);
 
       try {
-        const data = await fetchDemoCase(id);
-        setResult(data);
-        setActiveTab(pickDefaultTab(data));
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        showResult(await fetchDemoCase(id));
       } catch (err) {
         const localFallback = DEMO_CASES[id];
         if (localFallback) {
-          setResult(localFallback);
-          setActiveTab(pickDefaultTab(localFallback));
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          showResult(localFallback);
         } else {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Failed to load demo clinical case."
-          );
+          setError(err instanceof Error ? err.message : "Could not open the sample patient.");
         }
       } finally {
         setIsAnalyzing(false);
         setActiveStage("");
       }
     },
-    []
+    [handleLanguageChange, showResult]
   );
 
   const handleAnalyze = useCallback(
-    async (payload: {
-      rxImageBase64?: string;
-      rxMimeType?: string;
-      labFileBase64?: string;
-      labMimeType?: string;
-      patientContext?: PatientContext;
-    }) => {
+    async (payload: { rxImageBase64?: string; rxMimeType?: string; labFileBase64?: string; labMimeType?: string }) => {
       setError(null);
       setIsAnalyzing(true);
 
@@ -197,21 +162,12 @@ export function App() {
       }, 2200);
 
       try {
-        const data = await analyzeDocuments({
-          rxImageBase64: payload.rxImageBase64,
-          rxMimeType: payload.rxMimeType,
-          labFileBase64: payload.labFileBase64,
-          labMimeType: payload.labMimeType,
-          patientContext: payload.patientContext ?? context,
-        });
-        setResult(data);
-        setActiveTab(pickDefaultTab(data));
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        showResult(await analyzeDocuments({ ...payload, patientContext: context }));
       } catch (err) {
         setError(
           err instanceof Error
             ? err.message
-            : "Unable to analyze uploaded documents. Please check your connection or try a demo case."
+            : "We couldn't check these files. Check your connection, or try a sample patient."
         );
       } finally {
         clearStageTimer();
@@ -219,226 +175,187 @@ export function App() {
         setActiveStage("");
       }
     },
-    [context, clearStageTimer]
+    [context, clearStageTimer, showResult]
   );
 
-  const majorAlertCount =
-    result?.safetyAlerts.filter((a) => a.severity === "MAJOR").length ?? 0;
+  const errorBanner = error ? (
+    <div role="alert" className="mb-6 flex items-start justify-between gap-3 rounded-field bg-danger-soft px-5 py-4 text-danger">
+      <div className="flex items-start gap-3">
+        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+        <div>
+          <p className="font-medium">Something went wrong</p>
+          <p className="mt-0.5 text-sm">{error}</p>
+        </div>
+      </div>
+      <button type="button" onClick={() => setError(null)} aria-label="Dismiss" className="rounded-full p-1 hover:bg-danger/10">
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  ) : null;
 
   return (
-    <div
-      className={`min-h-screen bg-[#F7F9FA] text-slate-900 antialiased ${
-        elderMode ? "text-[17px] leading-relaxed" : "text-[15px] leading-normal"
-      }`}
-    >
-      {/* Top Clinical Navigation Bar */}
+    <div className={cx("min-h-screen", result ? "bg-canvas" : "bg-paper")}>
       <Header
         language={language}
         onLanguageChange={handleLanguageChange}
         elderMode={elderMode}
-        onToggleElderMode={handleToggleElderMode}
-        hasResult={Boolean(result)}
-        onWipeSession={handleWipeSession}
+        onToggleElderMode={() => setElderMode((v) => !v)}
+        result={result}
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onHome={goHome}
+        onStartCheck={() => openUpload("both")}
+        onLoadDemo={handleLoadDemo}
         stats={stats}
       />
 
-      {/* Main Content Container */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        {/* Global Error Banner */}
-        {error && (
-          <div
-            role="alert"
-            className="mb-6 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-900 print:hidden"
-          >
-            <div className="flex items-start gap-2.5">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
-              <div>
-                <p className="font-bold text-red-950">Analysis Interrupted</p>
-                <p className="mt-0.5 text-red-800">{error}</p>
-              </div>
+      <main className="mx-auto max-w-[1400px] px-5 pb-20 sm:px-8 lg:px-20">
+        {result ? (
+          <ResultsView
+            result={result}
+            language={language}
+            onLanguageChange={handleLanguageChange}
+            elderMode={elderMode}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            onHome={goHome}
+          />
+        ) : view === "upload" ? (
+          <>
+            <div className="pt-2 pb-6">
+              <Breadcrumb items={[{ label: "Home", onClick: goHome }, { label: "Check medicines" }]} />
             </div>
-            <button
-              type="button"
-              onClick={() => setError(null)}
-              aria-label="Dismiss error"
-              className="rounded-lg p-1 text-red-700 transition-colors hover:bg-red-100"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
-        {!result ? (
-          /* Landing State: Dual Upload Workspace + Live Indian Drug Search */
-          <div className="space-y-8">
+            {errorBanner}
             <SplitUpload
+              mode={uploadMode}
               context={context}
               onContextChange={handleContextChange}
               onAnalyze={handleAnalyze}
               onLoadDemo={handleLoadDemo}
               isAnalyzing={isAnalyzing}
               activeStage={activeStage}
-              stats={stats}
             />
-
-            <LiveMedicineSearch />
-          </div>
+          </>
         ) : (
-          /* Active Analysis State: Executive Summary Strip + 5 Clinical Radix Tabs */
-          <div className="space-y-6">
-            <div className="print:hidden">
-              <ExecutiveStrip result={result} />
-            </div>
-
-            <Tabs.Root
-              value={activeTab}
-              onValueChange={(val) => setActiveTab(val as WorkspaceTab)}
-              className="space-y-5"
-            >
-              <Tabs.List
-                aria-label="Clinical analysis sections"
-                className="flex w-full gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xs print:hidden"
-              >
-                <Tabs.Trigger
-                  value="safety"
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-950 data-[state=active]:bg-teal-700 data-[state=active]:text-white data-[state=active]:shadow-xs"
-                >
-                  <ShieldAlert className="h-4 w-4" />
-                  <span>Safety Audit</span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-bold tabular-nums ${
-                      majorAlertCount > 0
-                        ? "bg-red-100 text-red-800"
-                        : "bg-slate-100 text-slate-700"
-                    }`}
-                  >
-                    {result.safetyAlerts.length}
-                  </span>
-                </Tabs.Trigger>
-
-                <Tabs.Trigger
-                  value="rx"
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-950 data-[state=active]:bg-teal-700 data-[state=active]:text-white data-[state=active]:shadow-xs"
-                >
-                  <FileText className="h-4 w-4" />
-                  <span>Rx Decoder</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700 tabular-nums">
-                    {result.medications.length}
-                  </span>
-                </Tabs.Trigger>
-
-                <Tabs.Trigger
-                  value="lab"
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-950 data-[state=active]:bg-teal-700 data-[state=active]:text-white data-[state=active]:shadow-xs"
-                >
-                  <Activity className="h-4 w-4" />
-                  <span>Biomarker X-Ray</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700 tabular-nums">
-                    {result.biomarkers.length}
-                  </span>
-                </Tabs.Trigger>
-
-                <Tabs.Trigger
-                  value="savings"
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-950 data-[state=active]:bg-teal-700 data-[state=active]:text-white data-[state=active]:shadow-xs"
-                >
-                  <IndianRupee className="h-4 w-4" />
-                  <span>Jan Aushadhi</span>
-                  {result.savings.averageSavingsPercent > 0 ? (
-                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 tabular-nums">
-                      -{result.savings.averageSavingsPercent}%
-                    </span>
-                  ) : (
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
-                      0
-                    </span>
-                  )}
-                </Tabs.Trigger>
-
-                <Tabs.Trigger
-                  value="schedule"
-                  className="inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 transition-all hover:bg-slate-50 hover:text-slate-950 data-[state=active]:bg-teal-700 data-[state=active]:text-white data-[state=active]:shadow-xs"
-                >
-                  <CalendarClock className="h-4 w-4" />
-                  <span>Pill Schedule &amp; Voice</span>
-                  <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-bold text-teal-800">
-                    EN·HI·GU
-                  </span>
-                </Tabs.Trigger>
-              </Tabs.List>
-
-              <Tabs.Content value="safety" className="focus:outline-none">
-                <SafetyAuditTab
-                  alerts={result.safetyAlerts}
-                  emergencyBanner={result.emergencyTriageBanner}
-                />
-              </Tabs.Content>
-
-              <Tabs.Content value="rx" className="focus:outline-none">
-                <RxDecoderTab medications={result.medications} />
-              </Tabs.Content>
-
-              <Tabs.Content value="lab" className="focus:outline-none">
-                <BiomarkerXRayTab
-                  biomarkers={result.biomarkers}
-                  patterns={result.crossMarkerPatterns}
-                />
-              </Tabs.Content>
-
-              <Tabs.Content value="savings" className="focus:outline-none">
-                <JanAushadhiTab
-                  savings={result.savings}
-                  medications={result.medications}
-                  language={language}
-                />
-              </Tabs.Content>
-
-              <Tabs.Content value="schedule" className="focus:outline-none">
-                <PillScheduleVoiceTab
-                  result={result}
-                  language={language}
-                  onLanguageChange={handleLanguageChange}
-                  elderMode={elderMode}
-                />
-              </Tabs.Content>
-            </Tabs.Root>
-          </div>
+          <>
+            {errorBanner}
+            <HomeView onStart={openUpload} onLoadDemo={handleLoadDemo} isBusy={isAnalyzing} stats={stats} />
+          </>
         )}
       </main>
 
-      {/* Non-Diagnostic CDSCO / DPDP Clinical Disclaimer Footer */}
-      <footer className="mt-12 border-t border-slate-200 bg-white print:hidden">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="max-w-3xl space-y-1.5 text-xs leading-relaxed text-slate-500">
-              <p className="font-semibold text-slate-700">
-                Clinical Safety &amp; Non-Diagnostic Notice (CDSCO / Indian Medical Practice Alignment)
-              </p>
-              <p>
-                Tabby is an educational prescription comprehension, medication safety check, and generic cost transparency aid. It is not a CDSCO-registered diagnostic medical device and does not replace your licensed physician or registered pharmacist. Never stop, start, or alter any prescribed medicine dose without confirming with your doctor.
-              </p>
-            </div>
-
-            <div className="shrink-0 rounded-xl border border-slate-200 bg-[#F7F9FA] px-3.5 py-2.5 text-xs text-slate-600">
-              <div className="flex items-center gap-1.5 font-semibold text-slate-800">
-                <Lock className="h-3.5 w-3.5 text-teal-700" />
-                DPDP-Aligned Zero-Retention Session
-              </div>
-              <p className="mt-0.5 text-[11px] text-slate-500">
-                Documents stay in transient session memory only — wipe anytime in 1 click.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-400">
-            <span>
-              Evidence Sources: PMBJP Jan Aushadhi • Indian Drug Database • DDInter • OpenFDA • RxNorm • ICMR / NABL
-            </span>
-            <span>Tabby — Patient-First Clinical Clarity for Bharat</span>
+      <footer className={cx("no-print", result ? "bg-canvas" : "bg-paper")}>
+        <div className="mx-auto max-w-[1400px] px-5 pt-6 pb-10 sm:px-8 lg:px-20">
+          <div className="flex flex-col gap-4 border-t border-line pt-8 sm:flex-row sm:items-start sm:justify-between">
+            <span className="font-brand text-2xl font-extrabold tracking-[-0.02em] text-ink">tabby</span>
+            <p className="max-w-2xl text-sm text-ink-muted">
+              Tabby helps you understand your prescription and reports. It is not a diagnosis and does not replace
+              your doctor or pharmacist. Never start, stop or change a medicine without asking them first. Your files
+              are not stored.
+            </p>
           </div>
         </div>
       </footer>
     </div>
+  );
+}
+
+function Breadcrumb({ items }: { items: { label: string; onClick?: () => void }[] }) {
+  return (
+    <nav aria-label="Breadcrumb" className="no-print flex items-center gap-1.5 text-sm text-ink">
+      {items.map((item, idx) => (
+        <span key={item.label} className="flex items-center gap-1.5">
+          {idx > 0 ? <ChevronRight className="h-3.5 w-3.5 text-ink-muted" /> : null}
+          {item.onClick ? (
+            <button type="button" onClick={item.onClick} className="underline underline-offset-2 hover:text-ink-soft">
+              {item.label}
+            </button>
+          ) : (
+            <span className="text-ink-muted">{item.label}</span>
+          )}
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+function ResultsView({
+  result,
+  language,
+  onLanguageChange,
+  elderMode,
+  activeTab,
+  onTabChange,
+  onHome,
+}: {
+  result: TabbyAnalysisResult;
+  language: LanguageCode;
+  onLanguageChange: (l: LanguageCode) => void;
+  elderMode: boolean;
+  activeTab: WorkspaceTab;
+  onTabChange: (t: WorkspaceTab) => void;
+  onHome: () => void;
+}) {
+  const tabs = workspaceTabs(result);
+  const jumpTo = (tab: WorkspaceTab) => {
+    onTabChange(tab);
+    document.getElementById("result-sections")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 pb-6">
+        <Breadcrumb items={[{ label: "Home", onClick: onHome }, { label: result.caseLabel ?? "Your results" }]} />
+        <Button variant="secondary" size="sm" onClick={onHome} className="no-print">
+          New check
+        </Button>
+      </div>
+
+      <div className="no-print">
+        <ExecutiveStrip result={result} language={language} onLanguageChange={onLanguageChange} onJump={jumpTo} />
+      </div>
+
+      <Tabs.Root
+        id="result-sections"
+        value={activeTab}
+        onValueChange={(val) => onTabChange(val as WorkspaceTab)}
+        className="mt-12 scroll-mt-24"
+      >
+        <Tabs.List
+          aria-label="Result sections"
+          className="no-print sticky top-[72px] z-30 -mx-5 flex gap-2 overflow-x-auto bg-canvas/90 px-5 py-3 backdrop-blur-md sm:mx-0 sm:px-0"
+        >
+          {tabs.map((tab) => (
+            <Tabs.Trigger
+              key={tab.value}
+              value={tab.value}
+              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-paper px-5 text-[15px] text-ink ring-1 ring-line transition-colors hover:ring-ink/40 data-[state=active]:bg-ink data-[state=active]:text-paper data-[state=active]:ring-ink"
+            >
+              {tab.label}
+              {tab.count ? <span className="text-sm opacity-60 tabular-nums">{tab.count}</span> : null}
+            </Tabs.Trigger>
+          ))}
+        </Tabs.List>
+
+        <div className="mt-6">
+          <Tabs.Content value="safety" className="focus:outline-none">
+            <SafetyAuditTab alerts={result.safetyAlerts} emergencyBanner={result.emergencyTriageBanner} />
+          </Tabs.Content>
+          <Tabs.Content value="rx" className="focus:outline-none">
+            <RxDecoderTab medications={result.medications} />
+          </Tabs.Content>
+          <Tabs.Content value="lab" className="focus:outline-none">
+            <BiomarkerXRayTab biomarkers={result.biomarkers} patterns={result.crossMarkerPatterns} />
+          </Tabs.Content>
+          <Tabs.Content value="savings" className="focus:outline-none">
+            <JanAushadhiTab savings={result.savings} medications={result.medications} language={language} />
+          </Tabs.Content>
+          <Tabs.Content value="schedule" className="focus:outline-none">
+            <PillScheduleVoiceTab result={result} language={language} elderMode={elderMode} />
+          </Tabs.Content>
+        </div>
+      </Tabs.Root>
+    </>
   );
 }
 

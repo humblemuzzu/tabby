@@ -1,15 +1,20 @@
 // ============================================================================
-// TABBY — Sarvam AI Bulbul Multilingual TTS (en-IN / hi-IN / gu-IN)
-// Synthesizes natural Indian-language patient voice briefings via Sarvam AI
-// when SARVAM_API_KEY is configured, and falls back seamlessly to the browser
-// Web Speech API when unconfigured or on transient network errors.
+// TABBY — Sarvam AI Bulbul v4 Flash Multilingual TTS Client
+// Verified against official Sarvam REST API docs (Dec 2026):
+//   POST https://api.sarvam.ai/text-to-speech
+//   Header: api-subscription-key
+//   Fields: text (1-2500 chars), language_code, model ("bulbul:v4-flash"),
+//           speaker (verified v4-flash medical/conversational personas!),
+//           pace, speech_sample_rate, enable_preprocessing, output_audio_codec
+// Gracefully falls back to browser Web Speech API on missing key or error.
 // ============================================================================
 
 import type { LanguageCode, TtsResponse } from "@tabby/shared";
+import type { TabbyRuntimeEnv } from "../db/driver";
 
 const SARVAM_TTS_ENDPOINT = "https://api.sarvam.ai/text-to-speech";
-const REQUEST_TIMEOUT_MS = 12_000;
-const MAX_SARVAM_TEXT_CHARS = 1_450;
+const SARVAM_TIMEOUT_MS = 10_000;
+const SARVAM_MAX_CHARS = 2_450; // Official Sarvam REST limit: 2,500 chars
 
 const LANG_CODE_MAP: Record<LanguageCode, string> = {
   en: "en-IN",
@@ -17,34 +22,34 @@ const LANG_CODE_MAP: Record<LanguageCode, string> = {
   gu: "gu-IN",
 };
 
+// Official verified Bulbul v4 Flash personas from docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices
+const V4_SPEAKER_MAP: Record<LanguageCode, string> = {
+  en: "ishita_en_medical",      // Official Sarvam English medical persona
+  hi: "ritu_hi_medical",        // Official Sarvam Hindi medical persona
+  gu: "pooja_gu_conversational", // Official Sarvam Gujarati conversational persona
+};
+
 interface SarvamTtsApiResponse {
+  request_id?: string | null;
   audios?: string[];
 }
 
 function clipForTts(text: string): string {
   const normalized = text.replace(/\s+/g, " ").trim();
-  if (normalized.length <= MAX_SARVAM_TEXT_CHARS) {
-    return normalized;
-  }
-  const sliced = normalized.slice(0, MAX_SARVAM_TEXT_CHARS);
-  const lastPeriod = Math.max(
+  if (normalized.length <= SARVAM_MAX_CHARS) return normalized;
+
+  const sliced = normalized.slice(0, SARVAM_MAX_CHARS);
+  const lastSentenceEnd = Math.max(
     sliced.lastIndexOf("."),
     sliced.lastIndexOf("।"),
     sliced.lastIndexOf("!"),
     sliced.lastIndexOf("?")
   );
-  if (lastPeriod > MAX_SARVAM_TEXT_CHARS * 0.6) {
-    return sliced.slice(0, lastPeriod + 1).trim();
+  if (lastSentenceEnd > SARVAM_MAX_CHARS * 0.6) {
+    return sliced.slice(0, lastSentenceEnd + 1).trim();
   }
   return sliced.trim();
 }
-
-/**
- * Synthesizes speech using Sarvam AI Bulbul TTS (`en-IN`, `hi-IN`, `gu-IN`, pace 0.94).
- * Returns `{ provider: "browser-speech", langCode, text }` cleanly whenever
- * `SARVAM_API_KEY` is absent or the upstream request fails.
- */
-import type { TabbyRuntimeEnv } from "../db/driver";
 
 export async function synthesizeSpeech(
   text: string,
@@ -52,6 +57,7 @@ export async function synthesizeSpeech(
   env?: TabbyRuntimeEnv
 ): Promise<TtsResponse> {
   const langCode = LANG_CODE_MAP[language] ?? "en-IN";
+  const speaker = V4_SPEAKER_MAP[language] ?? "ishita_en_medical";
   const cleanedText = text.trim();
 
   if (!cleanedText) {
@@ -81,20 +87,21 @@ export async function synthesizeSpeech(
         "api-subscription-key": apiKey,
       },
       body: JSON.stringify({
-        inputs: [clippedText],
-        target_language_code: langCode,
-        speaker: "anushka",
+        text: clippedText,
+        language_code: langCode,
+        model: "bulbul:v4-flash",
+        speaker,
         pace: 0.94,
-        speech_sample_rate: 22050,
+        speech_sample_rate: 24000,
         enable_preprocessing: true,
-        model: "bulbul:v2",
+        output_audio_codec: "wav",
       }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: AbortSignal.timeout(SARVAM_TIMEOUT_MS),
     });
 
     if (!res.ok) {
-      const errBody = await res.text().catch(() => "");
-      console.warn(`[SarvamTTS] HTTP ${res.status}: ${errBody.slice(0, 180)} — falling back to browser-speech`);
+      const errText = await res.text().catch(() => "");
+      console.warn(`[Sarvam TTS] HTTP ${res.status} (${speaker}/${langCode}): ${errText.slice(0, 200)}`);
       return {
         provider: "browser-speech",
         langCode,
@@ -103,30 +110,27 @@ export async function synthesizeSpeech(
     }
 
     const data = (await res.json()) as SarvamTtsApiResponse;
-    const audioBase64 = data.audios?.[0];
+    const audioBase64 = data?.audios?.[0];
 
-    if (!audioBase64) {
+    if (typeof audioBase64 === "string" && audioBase64.length > 0) {
       return {
-        provider: "browser-speech",
+        provider: "sarvam",
+        audioBase64,
+        mimeType: "audio/wav",
         langCode,
-        text: cleanedText,
+        text: clippedText,
       };
     }
 
-    return {
-      provider: "sarvam",
-      audioBase64,
-      mimeType: "audio/wav",
-      langCode,
-      text: cleanedText,
-    };
+    console.warn("[Sarvam TTS] Response missing audios[0]; falling back to browser speech");
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.warn(`[SarvamTTS] Error (${message}) — falling back to browser-speech`);
-    return {
-      provider: "browser-speech",
-      langCode,
-      text: cleanedText,
-    };
+    console.warn(`[Sarvam TTS] Request failed (${message}); falling back to browser speech`);
   }
+
+  return {
+    provider: "browser-speech",
+    langCode,
+    text: cleanedText,
+  };
 }

@@ -120,23 +120,26 @@ async function uploadPdfJob(
     return form;
   };
 
+  // Official LlamaParse REST API v2 spec: send `file` + JSON-encoded `configuration` string first!
   let res = await fetch(`${LLAMAPARSE_V2_BASE}/upload`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
+      Accept: "application/json",
     },
-    body: buildFormData(false),
+    body: buildFormData(true),
     signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
   });
 
-  // Compatibility fallback if LlamaCloud v2 requires JSON-encoded configuration field
+  // Fallback to flat form fields only if needed
   if (res.status === 422) {
     res = await fetch(`${LLAMAPARSE_V2_BASE}/upload`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
+        Accept: "application/json",
       },
-      body: buildFormData(true),
+      body: buildFormData(false),
       signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
     });
   }
@@ -193,7 +196,7 @@ export async function parsePdfWithLlamaParse(
     while (Date.now() < deadline) {
       await sleep(POLL_INTERVAL_MS);
 
-      const pollUrl = `${LLAMAPARSE_V2_BASE}/${encodeURIComponent(jobId)}?expand=markdown`;
+      const pollUrl = `${LLAMAPARSE_V2_BASE}/${encodeURIComponent(jobId)}?expand=markdown_full,markdown`;
       const pollRes = await fetch(pollUrl, {
         method: "GET",
         headers: {
