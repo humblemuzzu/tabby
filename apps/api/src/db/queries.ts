@@ -1,0 +1,1018 @@
+import {
+  INDIAN_TO_USAN_MAP,
+  type JanAushadhiHit,
+  type MedicineSearchHit,
+} from "../../../../packages/shared/src";
+import { getDb } from "./database";
+
+export interface BrandMatchResult {
+  id: number;
+  name: string;
+  priceInr: number;
+  manufacturer: string;
+  packSize: string;
+  saltComposition: string;
+  medicineDesc: string;
+  sideEffects: string;
+  drugInteractionsJson: string;
+}
+
+export interface ParsedSalt {
+  molecule: string;
+  strengthMg: number | null;
+  unit: string;
+}
+
+export interface DbCoreStats {
+  indianMedicinesCount: number;
+  janAushadhiCount: number;
+  ddiPairsCount: number;
+  dbReady: boolean;
+}
+
+// Reverse + extra Indian <-> USAN synonyms for Jan Aushadhi & DDI lookups
+const MOLECULE_SYNONYM_GROUPS: string[][] = [
+  ["paracetamol", "acetaminophen"],
+  ["amoxycillin", "amoxicillin"],
+  ["clavulanic acid", "clavulanate", "potassium clavulanate"],
+  ["salbutamol", "albuterol"],
+  ["levosalbutamol", "levalbuterol"],
+  ["adrenaline", "epinephrine"],
+  ["noradrenaline", "norepinephrine"],
+  ["frusemide", "furosemide"],
+  ["glibenclamide", "glyburide"],
+  ["lignocaine", "lidocaine"],
+  ["pethidine", "meperidine"],
+  ["mecobalamin", "methylcobalamin"],
+  ["cholecalciferol", "vitamin d3", "colecalciferol"],
+  ["thyroxine", "levothyroxine", "levothyroxine sodium"],
+  ["calcium", "calcium carbonate", "elemental calcium", "calcium citrate"],
+  ["iron", "ferrous", "ferrous ascorbate", "ferrous fumarate", "ferrous sulphate", "ferrous sulfate", "elemental iron"],
+  ["chlorpheniramine", "chlorpheniramine maleate"],
+  ["pantoprazole", "pantoprazole sodium"],
+  ["omeprazole", "omeprazole magnesium"],
+  ["diclofenac", "diclofenac sodium", "diclofenac potassium"],
+  ["metformin", "metformin hydrochloride"],
+  ["atorvastatin", "atorvastatin calcium"],
+  ["rosuvastatin", "rosuvastatin calcium"],
+  ["amlodipine", "amlodipine besylate", "amlodipine besilate"],
+  ["losartan", "losartan potassium"],
+  ["clopidogrel", "clopidogrel bisulfate", "clopidogrel bisulphate"],
+  ["metoprolol", "metoprolol succinate", "metoprolol tartrate"],
+  ["azithromycin", "azithromycin dihydrate"],
+  ["ciprofloxacin", "ciprofloxacin hydrochloride"],
+  ["levofloxacin", "levofloxacin hemihydrate"],
+  ["rabeprazole", "rabeprazole sodium"],
+  ["esomeprazole", "esomeprazole magnesium"],
+  ["montelukast", "montelukast sodium"],
+  ["levocetirizine", "levocetirizine dihydrochloride"],
+  ["cetirizine", "cetirizine dihydrochloride"],
+  ["phenylephrine", "phenylephrine hydrochloride"],
+  ["dicyclomine", "dicyclomine hydrochloride"],
+  ["aspirin", "acetylsalicylic acid"],
+];
+
+const SALT_SUFFIX_RE =
+  /\b(hydrochloride|hcl|sodium|potassium|maleate|tartrate|succinate|besylate|besilate|mesylate|bisulfate|bisulphate|dihydrochloride|monohydrate|trihydrate|dihydrate|hemihydrate|phosphate|sulfate|sulphate|citrate|fumarate|nitrate|acetate|gluconate|carbonate|ascorbate|calcium|magnesium|elemental|sustained|prolonged|extended|delayed|modified|release|gastro|resistant|enteric|coated|dispersible|mouth|dissolving|chewable|tablets?|capsules?|ip|bp|usp|sr|pr|er|xl|cr|dr|xr|dt|md|mr)\b/gi;
+
+const DOSAGE_FORM_WORDS = new Set([
+  "tablet",
+  "tablets",
+  "tab",
+  "tabs",
+  "capsule",
+  "capsules",
+  "cap",
+  "caps",
+  "pr",
+  "sr",
+  "er",
+  "cr",
+  "dr",
+  "xr",
+  "mr",
+  "dt",
+  "md",
+  "od",
+  "bd",
+  "xl",
+  "ip",
+  "bp",
+  "usp",
+]);
+
+const NON_ORAL_SOLID_RE =
+  /\b(injection|inj|vial|ampoule|infusion|syrup|suspension|susp|drops|drop|eye\s*drop|ear\s*drop|nasal|cream|ointment|gel|lotion|soap|shampoo|powder|sachet|inhaler|rotacap|respule|spray|patch|suppository|combipack|mouthwash|gargle|linctus|solution)\b/i;
+
+const RX_PREFIX_RE =
+  /^\s*(?:tab\.?|tabs\.?|tablet|cap\.?|caps\.?|capsule|syp\.?|syrup|susp\.?|inj\.?|t\.|c\.)\s+/i;
+
+let cachedStats: DbCoreStats | null = null;
+
+/**
+ * Normalizes a drug/molecule string by stripping salt forms, dosage modifiers,
+ * and extra punctuation, returning a lowercase base molecule name.
+ */
+export function normalizeMoleculeBase(raw: string): string {
+  const cleaned = raw
+    .normalize("NFKD")
+    .replace(/\u00a0/g, " ")
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!cleaned) return "";
+
+  // Preserve exact matches like "calcium" or "vitamin d3" before stripping salt words
+  if (cleaned === "calcium" || cleaned.startsWith("calcium ") || cleaned === "elemental calcium") {
+    return "calcium";
+  }
+  if (cleaned === "vitamin d3" || cleaned === "cholecalciferol" || cleaned === "colecalciferol") {
+    return "vitamin d3";
+  }
+  if (cleaned === "clavulanic acid" || cleaned.includes("clavulan")) {
+    return "clavulanic acid";
+  }
+  if (cleaned === "potassium chloride") {
+    return "potassium chloride";
+  }
+  if (cleaned === "aluminum hydroxide" || cleaned === "aluminium hydroxide") {
+    return "aluminum hydroxide";
+  }
+  if (cleaned === "magnesium hydroxide") {
+    return "magnesium hydroxide";
+  }
+
+  const stripped = cleaned
+    .replace(SALT_SUFFIX_RE, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return stripped || cleaned;
+}
+
+/**
+ * Returns all known synonym forms (Indian INN + USAN) for a molecule.
+ */
+export function getMoleculeSynonyms(molecule: string): string[] {
+  const rawLower = molecule
+    .normalize("NFKD")
+    .replace(/\u00a0/g, " ")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+  const base = normalizeMoleculeBase(rawLower);
+  const results = new Set<string>();
+
+  if (rawLower) results.add(rawLower);
+  if (base) results.add(base);
+
+  const usanFromRaw = INDIAN_TO_USAN_MAP[rawLower];
+  const usanFromBase = INDIAN_TO_USAN_MAP[base];
+  if (usanFromRaw) results.add(usanFromRaw);
+  if (usanFromBase) results.add(usanFromBase);
+
+  // Reverse lookup in INDIAN_TO_USAN_MAP
+  for (const [inn, usan] of Object.entries(INDIAN_TO_USAN_MAP)) {
+    if (usan === rawLower || usan === base || inn === rawLower || inn === base) {
+      results.add(inn);
+      results.add(usan);
+    }
+  }
+
+  // Group lookup
+  for (const group of MOLECULE_SYNONYM_GROUPS) {
+    if (
+      group.some(
+        (term) =>
+          term === rawLower ||
+          term === base ||
+          (base.length >= 4 && term.startsWith(base + " ")) ||
+          (term.length >= 4 && rawLower.includes(term))
+      )
+    ) {
+      for (const term of group) {
+        results.add(term);
+      }
+    }
+  }
+
+  return Array.from(results).filter(Boolean);
+}
+
+/**
+ * Sanitizes any user or OCR query string into a crash-proof SQLite FTS5 MATCH expression.
+ * Strips special operators (-, /, +, (, ), *, ", ', :, ^, ~, etc.) and quotes every token
+ * so FTS5 reserved keywords (AND, OR, NOT, NEAR) or messy Rx punctuation never throw.
+ */
+export function sanitizeFtsQuery(q: string, exact = false): string {
+  if (!q || typeof q !== "string") return "";
+
+  const tokens = q
+    .normalize("NFKD")
+    .replace(/\u00a0/g, " ")
+    .replace(/[^a-zA-Z0-9\s]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter((t) => t.length > 0)
+    .slice(0, 12);
+
+  if (tokens.length === 0) return "";
+
+  return tokens
+    .map((tok) => {
+      const safe = tok.replace(/"/g, "");
+      if (exact || (tokens.length > 1 && safe.length === 1)) {
+        return `"${safe}"`;
+      }
+      return `"${safe}"*`;
+    })
+    .join(" ");
+}
+
+/**
+ * Parses Indian medicine salt composition strings such as:
+ * - "Telmisartan (40mg)"
+ * - "Aceclofenac (100mg) + Paracetamol (325mg)"
+ * - "Paracetamol (500mg)   Phenylephrine (10mg)"
+ * - "Thyroxine (50mcg)"
+ */
+export function parseSaltComposition(saltStr: string | null | undefined): ParsedSalt[] {
+  if (!saltStr || typeof saltStr !== "string") return [];
+
+  const normalized = saltStr.replace(/\u00a0/g, " ").trim();
+  if (!normalized) return [];
+
+  const parsed: ParsedSalt[] = [];
+  const regex =
+    /([^+()]+?)\s*\(\s*([\d.]+)\s*([a-zA-Z%]+(?:\s*\/\s*[\d.]*\s*[a-zA-Z]+)?)\s*\)/g;
+
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(normalized)) !== null) {
+    const rawMol = match[1].replace(/^[\s+,]+|[\s+,]+$/g, "").trim();
+    const rawNum = Number.parseFloat(match[2]);
+    const rawUnit = match[3].replace(/\s+/g, "").trim();
+
+    if (!rawMol) continue;
+
+    const unitLower = rawUnit.toLowerCase();
+    let strengthMg: number | null = Number.isFinite(rawNum) ? rawNum : null;
+    let unit = rawUnit;
+
+    if (strengthMg !== null) {
+      if (unitLower === "g" || unitLower === "gm") {
+        strengthMg = Math.round(strengthMg * 1000 * 1000) / 1000;
+        unit = "mg";
+      } else if (unitLower === "mcg" || unitLower === "ug" || unitLower === "µg") {
+        // Keep numeric value in its native mcg unit for display, OR note unit = "mcg"
+        unit = "mcg";
+      } else if (unitLower === "mg") {
+        unit = "mg";
+      }
+    }
+
+    parsed.push({
+      molecule: rawMol,
+      strengthMg,
+      unit,
+    });
+  }
+
+  if (parsed.length > 0) {
+    return parsed;
+  }
+
+  // Fallback: split by '+' when parenthesized strengths are absent
+  return normalized
+    .split("+")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const inlineMatch = part.match(/^(.+?)\s+([\d.]+)\s*(mg|mcg|g|iu|ml|%)\b/i);
+      if (inlineMatch) {
+        const val = Number.parseFloat(inlineMatch[2]);
+        const unitRaw = inlineMatch[3];
+        return {
+          molecule: inlineMatch[1].trim(),
+          strengthMg: Number.isFinite(val) ? val : null,
+          unit: unitRaw.toLowerCase() === "iu" ? "IU" : unitRaw.toLowerCase(),
+        };
+      }
+      return { molecule: part, strengthMg: null, unit: "mg" };
+    });
+}
+
+/**
+ * Returns live row counts across the 3 compiled clinical tables in matra.db.
+ */
+export function getDbStats(): DbCoreStats {
+  if (cachedStats) {
+    return cachedStats;
+  }
+
+  try {
+    const db = getDb();
+    const im = db.query<{ count: number }, []>("SELECT COUNT(*) as count FROM indian_medicines").get();
+    const ja = db.query<{ count: number }, []>("SELECT COUNT(*) as count FROM jan_aushadhi").get();
+    const ddi = db.query<{ count: number }, []>("SELECT COUNT(*) as count FROM ddi_pairs").get();
+
+    const stats: DbCoreStats = {
+      indianMedicinesCount: im?.count ?? 0,
+      janAushadhiCount: ja?.count ?? 0,
+      ddiPairsCount: ddi?.count ?? 0,
+      dbReady: (im?.count ?? 0) > 0 && (ja?.count ?? 0) > 0 && (ddi?.count ?? 0) > 0,
+    };
+
+    if (stats.dbReady) {
+      cachedStats = stats;
+    }
+    return stats;
+  } catch {
+    return {
+      indianMedicinesCount: 0,
+      janAushadhiCount: 0,
+      ddiPairsCount: 0,
+      dbReady: false,
+    };
+  }
+}
+
+interface RawIndianMedicineRow {
+  id: number;
+  name: string;
+  price_inr: number | null;
+  is_discontinued: number;
+  manufacturer: string | null;
+  pack_size: string | null;
+  salt_composition: string | null;
+  medicine_desc: string | null;
+  side_effects: string | null;
+  drug_interactions_json: string | null;
+  rank?: number;
+}
+
+function tokenizeAlphaNum(s: string): string[] {
+  return s
+    .normalize("NFKD")
+    .replace(/\u00a0/g, " ")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function scoreBrandCandidate(row: RawIndianMedicineRow, queryClean: string): number {
+  const qTokens = tokenizeAlphaNum(queryClean);
+  const nameTokens = tokenizeAlphaNum(row.name);
+  const qNonFormTokens = qTokens.filter((t) => !DOSAGE_FORM_WORDS.has(t));
+  const nameNonFormTokens = nameTokens.filter((t) => !DOSAGE_FORM_WORDS.has(t));
+  const nameLower = row.name.toLowerCase().trim();
+  const qLower = queryClean.toLowerCase().trim();
+
+  let score = 0;
+
+  // Discontinued / missing price penalties
+  if (row.is_discontinued === 0) score += 80;
+  else score -= 120;
+
+  if (row.price_inr && row.price_inr > 0) score += 30;
+  else score -= 40;
+
+  // Exact full or base name matches
+  const nameBase = nameNonFormTokens.join(" ");
+  const qBase = qNonFormTokens.join(" ");
+
+  if (nameLower === qLower || nameBase === qBase) {
+    score += 220;
+  } else if (nameBase.startsWith(qBase + " ") || nameLower.startsWith(qLower + " ")) {
+    score += 110;
+  } else if (nameTokens[0] && qTokens[0] && nameTokens[0] === qTokens[0]) {
+    score += 75;
+  } else if (nameTokens[0] && qTokens[0] && nameTokens[0].startsWith(qTokens[0])) {
+    score += 45;
+  }
+
+  // Token coverage of query in candidate name
+  const nameTokenSet = new Set(nameTokens);
+  let matchedQ = 0;
+  for (const qt of qNonFormTokens) {
+    if (nameTokenSet.has(qt)) {
+      matchedQ++;
+      score += 28;
+    } else if (nameTokens.some((nt) => nt.startsWith(qt) || nt === qt + "mg" || nt === qt + "mcg")) {
+      matchedQ++;
+      score += 18;
+    }
+  }
+  if (qNonFormTokens.length > 0 && matchedQ === qNonFormTokens.length) {
+    score += 65;
+  }
+
+  // Penalize extra unexplained brand modifiers (e.g. "Telma 40 AM" or "Telma 40 H" when query is "Telma 40")
+  const qTokenSet = new Set(qTokens);
+  let extraNameTokens = 0;
+  for (const nt of nameNonFormTokens) {
+    const matched =
+      qTokenSet.has(nt) ||
+      qNonFormTokens.some((qt) => nt === qt + "mg" || nt === qt + "mcg" || qt === nt + "mg" || qt === nt + "mcg");
+    if (!matched) {
+      extraNameTokens++;
+    }
+  }
+  score -= extraNameTokens * 32;
+
+  // Prefer oral solid dosage forms (Tablet/Capsule) unless query explicitly requests non-oral
+  const queryWantsNonOral = NON_ORAL_SOLID_RE.test(queryClean);
+  const candidateIsNonOral = NON_ORAL_SOLID_RE.test(row.name) || NON_ORAL_SOLID_RE.test(row.pack_size ?? "");
+  if (!queryWantsNonOral && candidateIsNonOral) {
+    score -= 90;
+  }
+  if (!queryWantsNonOral && /\b(tablet|capsule)\b/i.test(row.name)) {
+    score += 22;
+  }
+
+  // Slight preference for standard strip sizes (10 or 15 tablets) over giant hospital packs when ties occur
+  if (row.pack_size && /\bstrip of (10|15)\b/i.test(row.pack_size)) {
+    score += 8;
+  }
+
+  // Slight BM25 bonus (bm25 returns more-negative numbers for better matches)
+  if (typeof row.rank === "number" && Number.isFinite(row.rank)) {
+    score += Math.min(35, Math.max(-35, -row.rank * 2));
+  }
+
+  return score;
+}
+
+function rowToBrandMatch(row: RawIndianMedicineRow): BrandMatchResult {
+  return {
+    id: row.id,
+    name: row.name,
+    priceInr: row.price_inr ?? 0,
+    manufacturer: row.manufacturer ?? "",
+    packSize: row.pack_size ?? "",
+    saltComposition: row.salt_composition ?? "",
+    medicineDesc: row.medicine_desc ?? "",
+    sideEffects: row.side_effects ?? "",
+    drugInteractionsJson: row.drug_interactions_json ?? "",
+  };
+}
+
+function queryIndianMedicinesFts(ftsExpr: string, limit: number): RawIndianMedicineRow[] {
+  if (!ftsExpr) return [];
+  const db = getDb();
+  try {
+    return db
+      .query<RawIndianMedicineRow, [string, number]>(
+        `SELECT
+          m.id,
+          m.name,
+          m.price_inr,
+          m.is_discontinued,
+          m.manufacturer,
+          m.pack_size,
+          m.salt_composition,
+          m.medicine_desc,
+          m.side_effects,
+          m.drug_interactions_json,
+          bm25(indian_medicines_fts, 10.0, 2.0) AS rank
+        FROM indian_medicines_fts
+        JOIN indian_medicines m ON m.id = indian_medicines_fts.rowid
+        WHERE indian_medicines_fts MATCH ?
+        ORDER BY m.is_discontinued ASC, (CASE WHEN m.price_inr > 0 THEN 0 ELSE 1 END) ASC, rank ASC
+        LIMIT ?`
+      )
+      .all(ftsExpr, limit);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Fast FTS5 search over 253,973 Indian medicines with auto-joined Jan Aushadhi generic pricing.
+ */
+export function searchIndianMedicines(query: string, limit = 8): MedicineSearchHit[] {
+  const cleaned = query.replace(RX_PREFIX_RE, "").trim();
+  const exactExpr = sanitizeFtsQuery(cleaned, true);
+  const prefixExpr = sanitizeFtsQuery(cleaned, false);
+  if (!prefixExpr) return [];
+
+  const candidateLimit = Math.max(limit * 6, 48);
+  let rows = queryIndianMedicinesFts(exactExpr, candidateLimit);
+
+  // Merge prefix-wildcard hits if exact-token search returned fewer than candidateLimit
+  if (rows.length < limit) {
+    const prefixRows = queryIndianMedicinesFts(prefixExpr, candidateLimit);
+    if (rows.length === 0) {
+      rows = prefixRows;
+    } else {
+      const seenIds = new Set(rows.map((r) => r.id));
+      for (const pr of prefixRows) {
+        if (!seenIds.has(pr.id)) {
+          rows.push(pr);
+          seenIds.add(pr.id);
+        }
+      }
+    }
+  }
+
+  // If full FTS query returned nothing, try progressive fallback with first 2 tokens
+  if (rows.length === 0) {
+    const tokens = tokenizeAlphaNum(cleaned);
+    if (tokens.length > 2) {
+      rows = queryIndianMedicinesFts(sanitizeFtsQuery(tokens.slice(0, 2).join(" ")), candidateLimit);
+    }
+    if (rows.length === 0 && tokens.length >= 1) {
+      const db = getDb();
+      rows = db
+        .query<RawIndianMedicineRow, [string, number]>(
+          `SELECT id, name, price_inr, is_discontinued, manufacturer, pack_size,
+                  salt_composition, medicine_desc, side_effects, drug_interactions_json
+           FROM indian_medicines
+           WHERE LOWER(name) LIKE ?
+           ORDER BY is_discontinued ASC, (CASE WHEN price_inr > 0 THEN 0 ELSE 1 END) ASC, LENGTH(name) ASC
+           LIMIT ?`
+        )
+        .all(`${tokens[0]}%`, candidateLimit);
+    }
+  }
+
+  if (rows.length === 0) return [];
+
+  // Re-rank candidates for crisp brand/strength accuracy
+  const scored = rows
+    .map((row) => ({ row, score: scoreBrandCandidate(row, cleaned) }))
+    .sort((a, b) => b.score - a.score);
+
+  const selected = scored.slice(0, limit).map((item) => item.row);
+
+  // Memoize Jan Aushadhi lookup per unique salt composition within this search call
+  const jaCache = new Map<string, JanAushadhiHit | null>();
+
+  return selected.map((row) => {
+    const saltComp = row.salt_composition ?? "";
+    let jaMatch: JanAushadhiHit | null;
+    if (jaCache.has(saltComp)) {
+      jaMatch = jaCache.get(saltComp) ?? null;
+    } else {
+      const parsedSalts = parseSaltComposition(saltComp);
+      jaMatch = findBestJanAushadhiMatch(parsedSalts, row.name);
+      jaCache.set(saltComp, jaMatch);
+    }
+
+    return {
+      id: row.id,
+      name: row.name,
+      priceInr: row.price_inr ?? 0,
+      manufacturer: row.manufacturer ?? "",
+      packSize: row.pack_size ?? "",
+      saltComposition: saltComp,
+      sideEffects: row.side_effects ?? "",
+      janAushadhiMatch: jaMatch,
+    };
+  });
+}
+
+/**
+ * Snaps messy Indian brand strings (e.g. "Telma 40", "Glycomet-GP 2", "Pan-D",
+ * "Augmentin 625 Duo", "Zerodol-P") to the closest canonical row in indian_medicines.
+ * Uses FTS5 with progressive fallback (all tokens -> first 2 tokens -> LIKE prefix).
+ */
+export function findBestBrandMatch(brandOrSalt: string): BrandMatchResult | null {
+  if (!brandOrSalt || typeof brandOrSalt !== "string") return null;
+
+  const cleaned = brandOrSalt
+    .replace(RX_PREFIX_RE, "")
+    .replace(/\u00a0/g, " ")
+    .trim();
+  if (!cleaned) return null;
+
+  const tokens = tokenizeAlphaNum(cleaned);
+  if (tokens.length === 0) return null;
+
+  // Stage 1A: Exact-token FTS5 match first (so short brands like "Pan-D" beat "Pantop-D"!)
+  let candidates = queryIndianMedicinesFts(sanitizeFtsQuery(cleaned, true), 40);
+
+  // Stage 1B: Prefix-wildcard FTS5 match on all tokens
+  if (candidates.length === 0) {
+    candidates = queryIndianMedicinesFts(sanitizeFtsQuery(cleaned, false), 40);
+  }
+
+  // Also try splitting joined strength tokens like "50mcg" -> "50" or "40mg" -> "40" if no hits
+  if (candidates.length === 0) {
+    const splitUnits = cleaned.replace(/(\d+(?:\.\d+)?)\s*(mg|mcg|ml|gm|g|iu)\b/gi, "$1 $2");
+    if (splitUnits !== cleaned) {
+      candidates = queryIndianMedicinesFts(sanitizeFtsQuery(splitUnits), 40);
+    }
+  }
+
+  // Stage 2: Progressive fallback — first 2 tokens (e.g. "Augmentin 625 Duo" -> "Augmentin 625")
+  if (candidates.length === 0 && tokens.length > 2) {
+    candidates = queryIndianMedicinesFts(sanitizeFtsQuery(tokens.slice(0, 2).join(" ")), 40);
+  }
+
+  // Stage 3: Fallback — first token + first numeric token (if any)
+  if (candidates.length === 0 && tokens.length >= 2) {
+    const numTok = tokens.find((t) => /^\d+$/.test(t));
+    if (numTok && numTok !== tokens[0]) {
+      candidates = queryIndianMedicinesFts(sanitizeFtsQuery(`${tokens[0]} ${numTok}`), 40);
+    }
+  }
+
+  // Stage 4: Fallback — first token alone via FTS5 (only if token >= 3 chars to prevent noise)
+  if (candidates.length === 0 && tokens[0].length >= 3) {
+    candidates = queryIndianMedicinesFts(sanitizeFtsQuery(tokens[0]), 40);
+  }
+
+  // Stage 5: SQL LIKE prefix fallback
+  if (candidates.length === 0 && tokens[0].length >= 3) {
+    const db = getDb();
+    candidates = db
+      .query<RawIndianMedicineRow, [string, number]>(
+        `SELECT id, name, price_inr, is_discontinued, manufacturer, pack_size,
+                salt_composition, medicine_desc, side_effects, drug_interactions_json
+         FROM indian_medicines
+         WHERE LOWER(name) LIKE ?
+         ORDER BY is_discontinued ASC, (CASE WHEN price_inr > 0 THEN 0 ELSE 1 END) ASC, LENGTH(name) ASC
+         LIMIT ?`
+      )
+      .all(`${tokens[0]}%`, 30);
+  }
+
+  if (candidates.length === 0) return null;
+
+  // Score and select best match, ensuring reasonable brand/salt overlap
+  const scored = candidates
+    .map((row) => ({ row, score: scoreBrandCandidate(row, cleaned) }))
+    .sort((a, b) => b.score - a.score);
+
+  const best = scored[0];
+  if (!best) return null;
+
+  // Guard against completely unrelated fallback hits when the brand is absent from DB (e.g. OTC brand not in CSV)
+  const primaryQueryToken = tokens.find((t) => !DOSAGE_FORM_WORDS.has(t) && t.length >= 3);
+  if (primaryQueryToken) {
+    const bestNameLower = best.row.name.toLowerCase();
+    const bestSaltLower = (best.row.salt_composition ?? "").toLowerCase();
+    const prefix = primaryQueryToken.slice(0, Math.min(4, primaryQueryToken.length));
+    if (!bestNameLower.includes(prefix) && !bestSaltLower.includes(prefix)) {
+      return null;
+    }
+  }
+
+  return rowToBrandMatch(best.row);
+}
+
+interface RawJanAushadhiRow {
+  id: number;
+  drug_code: number;
+  generic_name: string;
+  normalized_salt: string | null;
+  primary_molecule: string | null;
+  unit_size: string | null;
+  mrp_inr: number | null;
+  group_name: string | null;
+  compare_price: string | null;
+}
+
+/**
+ * Estimates the number of distinct active drugs/ingredients in a Jan Aushadhi generic_name string.
+ * E.g. "Telmisartan Tablets IP 40mg" -> 1
+ *      "Telmisartan 40mg and Amlodipine 5mg Tablets" -> 2
+ *      "Telmisartan 40mg, Amlodipine 5mg and Hydrochlorothiazide 12.5mg Tablets" -> 3
+ */
+function countJanAushadhiIngredients(genericName: string): number {
+  const cleaned = genericName
+    .replace(/\u00a0/g, " ")
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\bcombipack of\b/i, "")
+    .trim();
+
+  // Split by explicit ingredient conjunctions: " and ", "+", ",", " with "
+  // Note: ignore trailing "per 5ml" or commas inside numbers
+  const parts = cleaned
+    .split(/\s+and\s+|\s*\+\s*|,\s*|\s+with\s+/i)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 3 && /[a-zA-Z]{3,}/.test(p));
+
+  if (parts.length > 1) {
+    return parts.length;
+  }
+
+  // Secondary check: count distinct strength tokens (ignoring "per 5ml")
+  const withoutPerMl = cleaned.replace(/per\s+\d*\s*ml/gi, "");
+  const strengthMatches = withoutPerMl.match(/\b\d+(?:\.\d+)?\s*(?:mg|mcg|ug|g|gm|iu)\b/gi);
+  if (strengthMatches && strengthMatches.length > 1) {
+    return strengthMatches.length;
+  }
+
+  return 1;
+}
+
+interface ExtractedStrength {
+  valueMg: number;
+  rawValue: number;
+  unit: string;
+  index: number;
+}
+
+function extractStrengthsFromGeneric(genericName: string): ExtractedStrength[] {
+  const cleaned = genericName
+    .replace(/\u00a0/g, " ")
+    .replace(/per\s+\d*\s*ml/gi, " ");
+  const results: ExtractedStrength[] = [];
+  const re = /\b(\d+(?:\.\d+)?)\s*(mg|mcg|ug|µg|gm|g|iu)\b/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(cleaned)) !== null) {
+    const rawValue = Number.parseFloat(m[1]);
+    const unit = m[2].toLowerCase();
+    if (!Number.isFinite(rawValue)) continue;
+
+    let valueMg = rawValue;
+    if (unit === "g" || unit === "gm") valueMg = rawValue * 1000;
+    else if (unit === "mcg" || unit === "ug" || unit === "µg") valueMg = rawValue / 1000;
+
+    results.push({ valueMg, rawValue, unit, index: m.index });
+  }
+  return results;
+}
+
+function textContainsAnySynonym(haystackLower: string, synonyms: string[]): boolean {
+  for (const syn of synonyms) {
+    if (syn.length < 3) continue;
+    if (haystackLower.includes(syn)) return true;
+  }
+  return false;
+}
+
+function buildSynonymOrFtsGroup(synonyms: string[]): string {
+  const uniqueFirstWords = new Set<string>();
+  for (const syn of synonyms) {
+    const words = tokenizeAlphaNum(syn);
+    if (words.length > 0 && words[0].length >= 3) {
+      uniqueFirstWords.add(words[0]);
+    }
+  }
+  const terms = Array.from(uniqueFirstWords)
+    .slice(0, 6)
+    .map((w) => `"${w}"*`);
+  if (terms.length === 0) return "";
+  if (terms.length === 1) return terms[0];
+  return `(${terms.join(" OR ")})`;
+}
+
+/**
+ * Finds the highest-precision PMBJP Jan Aushadhi generic match for a set of active salts.
+ * - Strongly prefers single-molecule matches when salts.length === 1 (never matches single
+ *   Telmisartan 40mg to a multi-drug combo when pure Telmisartan Tablets IP 40mg exists).
+ * - Strongly prefers mrp_inr > 0 and closest dosage strength.
+ */
+export function findBestJanAushadhiMatch(
+  salts: { molecule: string; strengthMg: number | null; unit?: string }[],
+  fallbackName?: string
+): JanAushadhiHit | null {
+  const db = getDb();
+  const validSalts = salts.filter((s) => s.molecule && s.molecule.trim().length > 0);
+
+  let candidates: RawJanAushadhiRow[] = [];
+
+  const runJaFts = (expr: string, limit = 80): RawJanAushadhiRow[] => {
+    if (!expr) return [];
+    try {
+      return db
+        .query<RawJanAushadhiRow, [string, number]>(
+          `SELECT j.id, j.drug_code, j.generic_name, j.normalized_salt, j.primary_molecule,
+                  j.unit_size, j.mrp_inr, j.group_name, j.compare_price
+           FROM jan_aushadhi_fts
+           JOIN jan_aushadhi j ON j.id = jan_aushadhi_fts.rowid
+           WHERE jan_aushadhi_fts MATCH ?
+           LIMIT ?`
+        )
+        .all(expr, limit);
+    } catch {
+      return [];
+    }
+  };
+
+  if (validSalts.length > 0) {
+    const synGroups = validSalts.map((s) => getMoleculeSynonyms(s.molecule));
+    const ftsGroups = synGroups.map(buildSynonymOrFtsGroup).filter(Boolean);
+
+    // 1. Try combined FTS match across all salts
+    if (ftsGroups.length > 0) {
+      candidates = runJaFts(ftsGroups.join(" "), 80);
+    }
+
+    // 2. If multi-salt combo had 0 hits (e.g. 3rd minor excipient differs), try first 2 salts
+    if (candidates.length === 0 && ftsGroups.length > 2) {
+      candidates = runJaFts(ftsGroups.slice(0, 2).join(" "), 80);
+    }
+
+    // 3. Also query primary molecule B-tree index if FTS missed anything
+    if (candidates.length === 0) {
+      const primarySyns = synGroups[0] ?? [];
+      if (primarySyns.length > 0) {
+        candidates = runJaFts(buildSynonymOrFtsGroup(primarySyns), 80);
+      }
+    }
+  } else if (fallbackName) {
+    candidates = runJaFts(sanitizeFtsQuery(fallbackName), 40);
+  }
+
+  if (candidates.length === 0) return null;
+
+  const wantsNonOral = fallbackName ? NON_ORAL_SOLID_RE.test(fallbackName) : false;
+  const targetCount = validSalts.length > 0 ? validSalts.length : 1;
+  const saltMeta = validSalts.map((s) => ({
+    salt: s,
+    synonyms: getMoleculeSynonyms(s.molecule),
+  }));
+
+  let bestRow: RawJanAushadhiRow | null = null;
+  let bestScore = -Infinity;
+
+  for (const row of candidates) {
+    const haystack = `${row.generic_name} ${row.normalized_salt ?? ""}`
+      .replace(/\u00a0/g, " ")
+      .toLowerCase();
+
+    // Count how many requested salts actually appear in this Jan Aushadhi entry
+    let matchedSalts = 0;
+    for (const meta of saltMeta) {
+      if (textContainsAnySynonym(haystack, meta.synonyms)) {
+        matchedSalts++;
+      }
+    }
+
+    // Mandatory guard: if we were given salts, require strong salt coverage
+    if (validSalts.length === 1 && matchedSalts === 0) continue;
+    if (validSalts.length === 2 && matchedSalts < 2) continue;
+    if (validSalts.length >= 3 && matchedSalts < 2) continue;
+
+    let score = 0;
+    const ingredientCount = countJanAushadhiIngredients(row.generic_name);
+
+    // 1. Molecule coverage
+    score += matchedSalts * 70;
+    if (matchedSalts === validSalts.length) {
+      score += 60;
+    }
+
+    // 2. Ingredient count match (CRITICAL: single-molecule must beat combos!)
+    if (targetCount === 1) {
+      if (ingredientCount === 1) {
+        score += 140;
+      } else {
+        score -= 130 + (ingredientCount - 1) * 40;
+      }
+    } else {
+      if (ingredientCount === targetCount) {
+        score += 120;
+      } else {
+        score -= Math.abs(ingredientCount - targetCount) * 55;
+      }
+    }
+
+    // 3. MRP > 0 preference (avoid ₹0 discontinued/combipack catalog entries)
+    if (row.mrp_inr !== null && row.mrp_inr > 0) {
+      score += 55;
+    } else {
+      score -= 100;
+    }
+
+    // 4. Dosage form alignment (prefer Tablet/Capsule over Injection/Vial/Syrup unless requested)
+    const isNonOral =
+      NON_ORAL_SOLID_RE.test(row.generic_name) ||
+      NON_ORAL_SOLID_RE.test(row.unit_size ?? "");
+    if (!wantsNonOral && isNonOral) {
+      score -= 110;
+    } else if (!wantsNonOral && /\b(tablets?|capsules?)\b/i.test(row.generic_name)) {
+      score += 30;
+    }
+
+    // 5. Strength proximity matching
+    const rowStrengths = extractStrengthsFromGeneric(row.generic_name);
+    for (const meta of saltMeta) {
+      const targetVal = meta.salt.strengthMg;
+      if (targetVal === null || targetVal <= 0 || rowStrengths.length === 0) continue;
+
+      const unitLower = (meta.salt.unit ?? "mg").toLowerCase();
+      // Convert requested strength to mg for normalized comparison, AND also compare rawValue
+      // (handles cases where caller passes 50 with unit "mcg" OR 0.05 with unit "mg"!)
+      const targetMg =
+        unitLower === "mcg" || unitLower === "ug" || unitLower === "µg"
+          ? targetVal / 1000
+          : unitLower === "g" || unitLower === "gm"
+          ? targetVal * 1000
+          : targetVal;
+
+      let bestRatioDiff = Infinity;
+      for (const rs of rowStrengths) {
+        const diffMg = Math.abs(rs.valueMg - targetMg) / Math.max(targetMg, 0.0001);
+        const diffRaw = Math.abs(rs.rawValue - targetVal) / Math.max(targetVal, 0.0001);
+        const diff = Math.min(diffMg, diffRaw);
+        if (diff < bestRatioDiff) {
+          bestRatioDiff = diff;
+        }
+      }
+
+      if (bestRatioDiff < 0.02) {
+        score += 75; // Exact strength match!
+      } else if (bestRatioDiff <= 0.25) {
+        score += 25;
+      } else {
+        score -= Math.min(45, Math.round(bestRatioDiff * 20));
+      }
+    }
+
+    // 6. Mild preference for shorter/cleaner canonical names on ties
+    score -= Math.min(15, row.generic_name.length / 25);
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestRow = row;
+    }
+  }
+
+  if (!bestRow || bestScore < 0) return null;
+
+  return {
+    drugCode: bestRow.drug_code,
+    genericName: bestRow.generic_name.replace(/\u00a0/g, " ").trim(),
+    unitSize: (bestRow.unit_size ?? "10's").trim(),
+    mrpInr: bestRow.mrp_inr ?? 0,
+    groupName: bestRow.group_name ?? "",
+    comparePrice: bestRow.compare_price ?? "",
+  };
+}
+
+interface RawDdiRow {
+  severity: string;
+  atc_code: string | null;
+}
+
+/**
+ * Checks the 137,511-pair DDInter clinical interaction table symmetrically in <0.5ms.
+ * Normalizes Indian INN names via INDIAN_TO_USAN_MAP (e.g. paracetamol <-> acetaminophen,
+ * amoxycillin <-> amoxicillin, thyroxine <-> levothyroxine).
+ */
+export function checkDdinterInteraction(
+  drugA: string,
+  drugB: string
+): { severity: "MAJOR" | "MODERATE" | "MINOR"; atcCode: string } | null {
+  if (!drugA || !drugB) return null;
+
+  const baseA = normalizeMoleculeBase(drugA);
+  const baseB = normalizeMoleculeBase(drugB);
+  if (!baseA || !baseB || baseA === baseB) return null;
+
+  const candidatesA = new Set<string>([baseA]);
+  const candidatesB = new Set<string>([baseB]);
+
+  const usanA = INDIAN_TO_USAN_MAP[baseA] ?? INDIAN_TO_USAN_MAP[drugA.toLowerCase().trim()];
+  const usanB = INDIAN_TO_USAN_MAP[baseB] ?? INDIAN_TO_USAN_MAP[drugB.toLowerCase().trim()];
+  if (usanA) candidatesA.add(usanA.toLowerCase());
+  if (usanB) candidatesB.add(usanB.toLowerCase());
+
+  // Also check if both normalize to the same USAN drug (same drug = duplicate salt, not DDI)
+  for (const a of candidatesA) {
+    if (candidatesB.has(a)) return null;
+  }
+
+  const db = getDb();
+  const stmt = db.query<RawDdiRow, [string, string, string, string]>(
+    `SELECT severity, atc_code
+     FROM ddi_pairs
+     WHERE (drug_a = ? AND drug_b = ?) OR (drug_a = ? AND drug_b = ?)
+     ORDER BY CASE severity WHEN 'MAJOR' THEN 1 WHEN 'MODERATE' THEN 2 ELSE 3 END
+     LIMIT 1`
+  );
+
+  const severityOrder: Record<string, number> = { MAJOR: 1, MODERATE: 2, MINOR: 3 };
+  let bestHit: { severity: "MAJOR" | "MODERATE" | "MINOR"; atcCode: string } | null = null;
+
+  for (const a of candidatesA) {
+    for (const b of candidatesB) {
+      const row = stmt.get(a, b, b, a);
+      if (row) {
+        const sev = row.severity.toUpperCase();
+        if (sev === "MAJOR" || sev === "MODERATE" || sev === "MINOR") {
+          if (!bestHit || severityOrder[sev] < severityOrder[bestHit.severity]) {
+            bestHit = {
+              severity: sev,
+              atcCode: row.atc_code ?? "",
+            };
+          }
+          if (bestHit.severity === "MAJOR") {
+            return bestHit;
+          }
+        }
+      }
+    }
+  }
+
+  return bestHit;
+}
