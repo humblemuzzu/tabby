@@ -27,7 +27,7 @@ function getWorkerApp(env: CloudflareWorkerEnv) {
       driver: createD1Driver(env.DB),
       env,
       adapter: CloudflareAdapter,
-    }).compile();
+    });
   }
   return cachedWorkerApp;
 }

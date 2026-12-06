@@ -165,6 +165,7 @@ export interface CreateTabbyAppOptions {
 export function createTabbyApp({ driver, env, adapter }: CreateTabbyAppOptions) {
   return new Elysia({
     name: "tabby-api",
+    aot: driver.dialect === "bun-sqlite",
     ...(adapter ? { adapter } : {}),
     ...(driver.dialect === "bun-sqlite"
       ? {
