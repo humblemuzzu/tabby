@@ -43,7 +43,7 @@ export function SplitUpload({
   const [enhanceContrast, setEnhanceContrast] = useState(true);
   const [blurHeaderPii, setBlurHeaderPii] = useState(true);
   const [rxPreviewUrl, setRxPreviewUrl] = useState<string | null>(null);
-  const [rxEncoded, setRxEncoded] = useState<{ base64: string; mimeType: "image/jpeg" } | null>(null);
+  const [rxEncoded, setRxEncoded] = useState<{ base64: string; mimeType: string } | null>(null);
   const [isProcessingRx, setIsProcessingRx] = useState(false);
 
   const [labFile, setLabFile] = useState<File | null>(null);
@@ -66,18 +66,35 @@ export function SplitUpload({
     let cancelled = false;
     setIsProcessingRx(true);
     setUploadError(null);
-    preprocessPrescriptionImage(rxFile, { enhanceContrast, blurHeaderPii })
-      .then((res) => {
-        if (cancelled) return;
-        setRxPreviewUrl(res.previewUrl);
-        setRxEncoded({ base64: res.base64, mimeType: res.mimeType });
-      })
-      .catch((err) => {
-        if (!cancelled) setUploadError(err instanceof Error ? err.message : "We couldn't open that photo.");
-      })
-      .finally(() => {
-        if (!cancelled) setIsProcessingRx(false);
-      });
+
+    if (isPdf(rxFile)) {
+      setRxPreviewUrl(null);
+      fileToBase64(rxFile)
+        .then((res) => {
+          if (cancelled) return;
+          setRxEncoded({ base64: res.base64, mimeType: res.mimeType || "application/pdf" });
+        })
+        .catch((err) => {
+          if (!cancelled) setUploadError(err instanceof Error ? err.message : "We couldn't read that PDF.");
+        })
+        .finally(() => {
+          if (!cancelled) setIsProcessingRx(false);
+        });
+    } else {
+      preprocessPrescriptionImage(rxFile, { enhanceContrast, blurHeaderPii })
+        .then((res) => {
+          if (cancelled) return;
+          setRxPreviewUrl(res.previewUrl);
+          setRxEncoded({ base64: res.base64, mimeType: res.mimeType });
+        })
+        .catch((err) => {
+          if (!cancelled) setUploadError(err instanceof Error ? err.message : "We couldn't open that photo.");
+        })
+        .finally(() => {
+          if (!cancelled) setIsProcessingRx(false);
+        });
+    }
+
     return () => {
       cancelled = true;
     };
@@ -95,8 +112,18 @@ export function SplitUpload({
 
   function selectRx(file: File | null) {
     if (!file) return;
+    if (isPdf(file)) {
+      if (mode === "both" && !labFile) {
+        void selectLab(file);
+        return;
+      }
+      setUploadError(null);
+      setRxFile(file);
+      setPanelShows("rx");
+      return;
+    }
     if (!file.type.startsWith("image/")) {
-      setUploadError("The prescription needs to be a photo (JPG, PNG or WebP).");
+      setUploadError("Upload a photo (JPG, PNG, WebP) or PDF.");
       return;
     }
     setUploadError(null);
@@ -227,6 +254,12 @@ export function SplitUpload({
             <div className="flex flex-1 items-center justify-center p-8">
               {rxPreviewUrl ? (
                 <img src={rxPreviewUrl} alt="Prescription, cleaned up for reading" className="max-h-[560px] w-full rounded-field object-contain" />
+              ) : rxFile && isPdf(rxFile) ? (
+                <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-card bg-paper p-10 text-center shadow-soft">
+                  <FileText className="h-12 w-12 text-[#5a8aa6]" strokeWidth={1.5} />
+                  <p className="text-lg font-medium break-all text-ink">{rxFile.name}</p>
+                  <p className="text-sm text-ink-muted">Prescription PDF · {(rxFile.size / 1024).toFixed(0)} KB</p>
+                </div>
               ) : null}
               {isProcessingRx ? (
                 <div className="absolute inset-0 flex items-center justify-center bg-cream-deep/70">
@@ -370,14 +403,14 @@ export function SplitUpload({
       <input
         ref={rxInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept=".pdf,application/pdf,.jpg,.jpeg,.png,.webp,image/*"
         className="hidden"
         onChange={(e) => selectRx(e.target.files?.[0] ?? null)}
       />
       <input
         ref={labInputRef}
         type="file"
-        accept="application/pdf,image/jpeg,image/png,image/webp"
+        accept=".pdf,application/pdf,.jpg,.jpeg,.png,.webp,image/*"
         className="hidden"
         onChange={(e) => void selectLab(e.target.files?.[0] ?? null)}
       />
