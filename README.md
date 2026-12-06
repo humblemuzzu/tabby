@@ -52,7 +52,6 @@ apps/
 packages/shared/            clinical rules and shared types
 scripts/                    ingest-db.ts, export-d1.ts, dev.ts
 docs/                       research blueprint and parallel build plan
-claude-sessions/            exported Claude Code sessions from the build day
 ```
 
 ## Run it locally
