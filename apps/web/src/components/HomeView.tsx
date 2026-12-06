@@ -1,5 +1,5 @@
-import { ChevronRight, Search } from "lucide-react";
-import { DEMO_CASE_META, type DbStatsResponse } from "@tabby/shared";
+import { Search } from "lucide-react";
+import type { DbStatsResponse } from "@tabby/shared";
 import { Badge, Pill3D, Tile, type PillShape } from "./ui";
 import { LiveMedicineSearch } from "./LiveMedicineSearch";
 
@@ -12,30 +12,6 @@ interface PillArt {
   tilt?: number;
   mark?: string;
 }
-
-export const DEMO_ART: Record<string, { name: string; lead: string; accent: string; accentColor: string; pill: PillArt }> = {
-  "rameshbhai-cardiac-diabetes": {
-    name: "Rameshbhai, 62 · heart & diabetes",
-    lead: "Heart &",
-    accent: "diabetes",
-    accentColor: "text-leaf",
-    pill: { shape: "capsule", color: "#2f8f5b", secondColor: "#f3f1ea", tilt: -35 },
-  },
-  "sunita-paracetamol-overdose": {
-    name: "Sunita, 48 · fever & joint pain",
-    lead: "Fever &",
-    accent: "double dose",
-    accentColor: "text-mustard",
-    pill: { shape: "oval", color: "#e6d3bb", tilt: 12 },
-  },
-  "aarav-corporate-checkup": {
-    name: "Aarav, 31 · full-body checkup",
-    lead: "Office",
-    accent: "checkup",
-    accentColor: "text-navy",
-    pill: { shape: "round", color: "#8fa7bd" },
-  },
-};
 
 const START_TILES: {
   mode: UploadMode | "lookup";
@@ -83,13 +59,9 @@ const START_TILES: {
 
 export function HomeView({
   onStart,
-  onLoadDemo,
-  isBusy,
   stats,
 }: {
   onStart: (mode: UploadMode) => void;
-  onLoadDemo: (id: string) => void;
-  isBusy: boolean;
   stats: DbStatsResponse | null;
 }) {
   const brands = stats?.indianMedicinesCount ?? 253973;
@@ -133,38 +105,6 @@ export function HomeView({
               </span>
             </Tile>
           ))}
-        </div>
-
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-          {DEMO_CASE_META.map((demo) => {
-            const art = DEMO_ART[demo.id];
-            return (
-              <Tile
-                key={demo.id}
-                disabled={isBusy}
-                onClick={() => onLoadDemo(demo.id)}
-                className="min-h-[132px] justify-center"
-                title={
-                  <span className="flex items-center gap-6">
-                    <span className="flex flex-col">
-                      <span>
-                        {art?.lead ?? demo.title} <span className={art?.accentColor}>{art?.accent}</span>
-                      </span>
-                      <span className="mt-1 text-sm font-normal tracking-normal text-ink-muted">
-                        Sample patient · {art?.name.split(" · ")[0] ?? demo.title}
-                      </span>
-                    </span>
-                  </span>
-                }
-                trailing={
-                  <span className="flex items-center gap-4">
-                    {art ? <Pill3D {...art.pill} size={34} /> : null}
-                    <ChevronRight className="h-5 w-5 text-ink transition-transform group-hover:translate-x-0.5" strokeWidth={2.25} />
-                  </span>
-                }
-              />
-            );
-          })}
         </div>
       </section>
 

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { AlertCircle, FileText, ImagePlus, Loader2, X } from "lucide-react";
-import { DEMO_CASE_META, type PatientContext } from "@tabby/shared";
+import type { PatientContext } from "@tabby/shared";
 import { fileToBase64, preprocessPrescriptionImage } from "../lib/canvasPreprocess";
 import { Button, Chip, Pill3D, SelectCard, Segmented, cx } from "./ui";
-import { DEMO_ART, type UploadMode } from "./HomeView";
+import type { UploadMode } from "./HomeView";
 
 export interface SplitUploadProps {
   mode: UploadMode;
@@ -15,7 +15,6 @@ export interface SplitUploadProps {
     labFileBase64?: string;
     labMimeType?: string;
   }) => Promise<void>;
-  onLoadDemo: (demoId: string) => void;
   isAnalyzing: boolean;
   activeStage: string;
 }
@@ -37,7 +36,6 @@ export function SplitUpload({
   context,
   onContextChange,
   onAnalyze,
-  onLoadDemo,
   isAnalyzing,
   activeStage,
 }: SplitUploadProps) {
@@ -367,30 +365,6 @@ export function SplitUpload({
             {uploadError}
           </p>
         ) : null}
-
-        <div className="mt-8 rounded-card bg-paper p-7 shadow-lift">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 className="text-[22px] font-medium tracking-[-0.01em] text-ink">No files handy?</h2>
-              <p className="mt-2 text-[15px] text-ink-soft">Open a sample patient and see everything Tabby finds.</p>
-            </div>
-            <Pill3D shape="round" color="#5bb8c9" size={44} />
-          </div>
-          <div className="mt-5 flex flex-col gap-2">
-            {DEMO_CASE_META.map((demo) => (
-              <Button
-                key={demo.id}
-                variant="secondary"
-                disabled={isAnalyzing}
-                onClick={() => onLoadDemo(demo.id)}
-                className="w-full justify-between shadow-none"
-              >
-                <span>{DEMO_ART[demo.id]?.name ?? demo.title}</span>
-                <span aria-hidden="true">→</span>
-              </Button>
-            ))}
-          </div>
-        </div>
       </div>
 
       <input

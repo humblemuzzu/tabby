@@ -1,9 +1,8 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { Check, ChevronRight, FileCheck2, Languages, Lock, Menu, Pill, ShieldCheck, Type, X } from "lucide-react";
-import { DEMO_CASE_META, type DbStatsResponse, type LanguageCode, type TabbyAnalysisResult } from "@tabby/shared";
+import type { DbStatsResponse, LanguageCode, TabbyAnalysisResult } from "@tabby/shared";
 import { workspaceTabs, type WorkspaceTab } from "../lib/sections";
-import { Eyebrow, LANGUAGES, Pill3D, cx } from "./ui";
-import { DEMO_ART } from "./HomeView";
+import { Eyebrow, LANGUAGES, cx } from "./ui";
 
 export interface HeaderProps {
   language: LanguageCode;
@@ -15,7 +14,6 @@ export interface HeaderProps {
   onSelectTab: (t: WorkspaceTab) => void;
   onHome: () => void;
   onStartCheck: () => void;
-  onLoadDemo: (id: string) => void;
   stats: DbStatsResponse | null;
 }
 
@@ -40,7 +38,6 @@ export function Header({
   onSelectTab,
   onHome,
   onStartCheck,
-  onLoadDemo,
   stats,
 }: HeaderProps) {
   const items = trustItems(stats);
@@ -197,32 +194,6 @@ export function Header({
                   />
                 </span>
               </button>
-            </div>
-
-            <div className="rounded-[20px] bg-paper px-4 pt-6 pb-4">
-              <Eyebrow className="mb-4 px-2">Try a sample patient</Eyebrow>
-              <div className="flex gap-3 overflow-x-auto pb-1">
-                {DEMO_CASE_META.map((demo) => {
-                  const art = DEMO_ART[demo.id];
-                  return (
-                    <Dialog.Close asChild key={demo.id}>
-                      <button
-                        type="button"
-                        onClick={() => onLoadDemo(demo.id)}
-                        className="flex h-[200px] w-[160px] shrink-0 flex-col justify-between rounded-field bg-mist p-3 text-left"
-                      >
-                        <span className="flex gap-1.5">
-                          <span className="rounded-full bg-paper px-2 py-0.5 text-xs">Sample</span>
-                        </span>
-                        <span className="flex justify-center">
-                          {art ? <Pill3D {...art.pill} size={52} /> : null}
-                        </span>
-                        <span className="text-[15px] leading-tight text-ink">{art?.name ?? demo.title}</span>
-                      </button>
-                    </Dialog.Close>
-                  );
-                })}
-              </div>
             </div>
           </Dialog.Content>
         </Dialog.Portal>

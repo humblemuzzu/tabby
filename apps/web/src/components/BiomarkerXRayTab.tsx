@@ -54,7 +54,7 @@ export function BiomarkerXRayTab({ biomarkers, patterns }: BiomarkerXRayTabProps
       {patterns.length > 0 ? (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {patterns.map((pattern) => (
-            <Card as="article" key={pattern.id} surface="cream" className="p-6 sm:p-8">
+            <Card as="article" key={pattern.id} surface="beige" className="p-6 sm:p-8">
               <Badge tone={SEVERITY_TONE[pattern.severity]}>{SEVERITY_LABEL[pattern.severity]}</Badge>
               <h3 className="mt-4 text-[22px] leading-snug font-medium tracking-[-0.01em] text-ink">{pattern.title}</h3>
               <div className="mt-4 flex flex-wrap gap-2">

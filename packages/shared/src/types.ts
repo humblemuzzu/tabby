@@ -163,8 +163,8 @@ export interface MultilingualSummary {
 }
 
 export interface PipelineTelemetry {
-  parserUsedRx?: "claude-vision" | "demo-preset" | "none";
-  parserUsedLab?: "llamaparse-ocria-1.5" | "claude-pdf" | "claude-vision" | "demo-preset" | "none";
+  parserUsedRx?: "claude-vision" | "none";
+  parserUsedLab?: "llamaparse-ocria-1.5" | "claude-pdf" | "claude-vision" | "none";
   dbQueryMs: number;
   totalPipelineMs: number;
   ddiPairsChecked: number;

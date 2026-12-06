@@ -50,8 +50,10 @@ export function JanAushadhiTab({ savings, medications, language }: JanAushadhiTa
             <span className="text-leaf tabular-nums">{formatInr(savings.totalMonthlySavingsInr)}</span> saved every month
           </h2>
           <p className="mt-4 max-w-md text-lg text-ink-soft">
-            That&apos;s {formatInr(savings.projectedAnnualSavingsInr)} a year. Jan Aushadhi stores sell the same
-            ingredient at the same strength, made to WHO-GMP standards.
+            {savings.projectedAnnualSavingsInr > savings.totalMonthlySavingsInr * 2
+              ? `That's ${formatInr(savings.projectedAnnualSavingsInr)} a year. `
+              : `About ${savings.averageSavingsPercent}% cheaper. `}
+            Jan Aushadhi stores sell the same ingredient at the same strength, made to WHO-GMP standards.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button size="lg" onClick={() => setCardOpen(true)}>

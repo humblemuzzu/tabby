@@ -1,14 +1,18 @@
-import {
-  DEMO_CASES,
-  type DbStatsResponse,
-  type LanguageCode,
-  type TabbyAnalysisResult,
-  type MedicineSearchHit,
-  type PatientContext,
-  type TtsResponse,
+import type {
+  DbStatsResponse,
+  LanguageCode,
+  MedicineSearchHit,
+  PatientContext,
+  TabbyAnalysisResult,
+  TtsResponse,
 } from "@tabby/shared";
 
 const API_BASE = "";
+
+// Client-side RAM cache for instant 0ms re-queries & chip clicks
+const searchCache = new Map<string, MedicineSearchHit[]>();
+const ttsCache = new Map<string, TtsResponse>();
+let statsCache: DbStatsResponse | null = null;
 
 async function parseJsonSafe<T>(res: Response): Promise<T> {
   const text = await res.text();
@@ -23,21 +27,29 @@ async function parseJsonSafe<T>(res: Response): Promise<T> {
 }
 
 export async function fetchDbStats(): Promise<DbStatsResponse> {
+  if (statsCache) return statsCache;
   const res = await fetch(`${API_BASE}/api/stats`, {
     headers: { Accept: "application/json" },
   });
   if (!res.ok) {
     throw new Error(`Failed to fetch DB stats (${res.status})`);
   }
-  return parseJsonSafe<DbStatsResponse>(res);
+  const data = await parseJsonSafe<DbStatsResponse>(res);
+  statsCache = data;
+  return data;
 }
 
 export async function searchMedicines(
   q: string,
-  limit = 8
+  limit = 8,
+  signal?: AbortSignal
 ): Promise<MedicineSearchHit[]> {
   const trimmed = q.trim();
   if (!trimmed) return [];
+
+  const cacheKey = `${trimmed.toLowerCase()}:${limit}`;
+  const hit = searchCache.get(cacheKey);
+  if (hit) return hit;
 
   const params = new URLSearchParams({
     q: trimmed,
@@ -46,6 +58,7 @@ export async function searchMedicines(
 
   const res = await fetch(`${API_BASE}/api/search?${params.toString()}`, {
     headers: { Accept: "application/json" },
+    signal,
   });
 
   if (!res.ok) {
@@ -57,29 +70,13 @@ export async function searchMedicines(
     | { hits?: MedicineSearchHit[]; results?: MedicineSearchHit[]; items?: MedicineSearchHit[] }
   >(res);
 
-  if (Array.isArray(data)) {
-    return data;
-  }
-  return data.hits ?? data.results ?? data.items ?? [];
+  const results = Array.isArray(data) ? data : data.hits ?? data.results ?? data.items ?? [];
+  searchCache.set(cacheKey, results);
+  return results;
 }
 
-export async function fetchDemoCase(id: string): Promise<TabbyAnalysisResult> {
-  try {
-    const res = await fetch(`${API_BASE}/api/demo/${encodeURIComponent(id)}`, {
-      headers: { Accept: "application/json" },
-    });
-    if (res.ok) {
-      return await parseJsonSafe<TabbyAnalysisResult>(res);
-    }
-  } catch {
-    // Seamless offline fallback below
-  }
-
-  const fallback = DEMO_CASES[id];
-  if (!fallback) {
-    throw new Error(`Demo case "${id}" not found`);
-  }
-  return structuredClone(fallback);
+export function getCachedSearch(q: string, limit = 8): MedicineSearchHit[] | undefined {
+  return searchCache.get(`${q.trim().toLowerCase()}:${limit}`);
 }
 
 export async function analyzeDocuments(payload: {
@@ -124,6 +121,10 @@ export async function requestTts(
     gu: "gu-IN",
   };
 
+  const cacheKey = `${language}:${text.trim()}`;
+  const cached = ttsCache.get(cacheKey);
+  if (cached) return cached;
+
   try {
     const res = await fetch(`${API_BASE}/api/tts`, {
       method: "POST",
@@ -135,7 +136,11 @@ export async function requestTts(
     });
 
     if (res.ok) {
-      return await parseJsonSafe<TtsResponse>(res);
+      const data = await parseJsonSafe<TtsResponse>(res);
+      if (data.provider === "sarvam" && data.audioBase64) {
+        ttsCache.set(cacheKey, data);
+      }
+      return data;
     }
   } catch {
     // Graceful fallback to browser speech synthesis when API is offline

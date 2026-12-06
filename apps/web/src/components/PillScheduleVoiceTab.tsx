@@ -95,7 +95,7 @@ export function PillScheduleVoiceTab({ result, language, elderMode }: PillSchedu
             {SLOTS.map((slot) => {
               const meds = activeMeds.filter((m) => m.scheduleSlots[slot.key] > 0);
               return (
-                <div key={slot.key} className="tile-surface flex flex-col rounded-tile p-5">
+                <div key={slot.key} className="flex flex-col rounded-tile bg-paper p-5 shadow-soft">
                   <div className="flex items-start justify-between px-1 pt-1">
                     <div>
                       <p className="text-sm text-ink-muted tabular-nums">{slot.time}</p>
@@ -107,12 +107,12 @@ export function PillScheduleVoiceTab({ result, language, elderMode }: PillSchedu
 
                   <div className="mt-5 flex flex-1 flex-col gap-2">
                     {meds.length === 0 ? (
-                      <p className="flex flex-1 items-center justify-center rounded-field border border-dashed border-ink/15 px-4 py-8 text-center text-sm text-ink-muted">
+                      <p className="flex flex-1 items-center justify-center rounded-field bg-canvas px-4 py-8 text-center text-sm text-ink-muted">
                         Nothing at this time
                       </p>
                     ) : (
                       meds.map((med) => (
-                        <div key={med.id} className="rounded-field bg-paper p-4 shadow-soft">
+                        <div key={med.id} className="rounded-field bg-cream p-4">
                           <div className="flex items-start justify-between gap-3">
                             <p className={cx("font-medium text-ink", elderMode ? "text-xl" : "text-[17px]")}>{med.brandName}</p>
                             <span className="shrink-0 rounded-full bg-ink px-2.5 py-0.5 text-xs text-paper tabular-nums">

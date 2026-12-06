@@ -97,7 +97,7 @@ export function formatInr(value: number): string {
 export function formatSalt(salt: ActiveSalt): string {
   if (salt.strengthMg === null || salt.strengthMg === undefined) return salt.molecule;
   if (salt.unit === "mg" && salt.strengthMg > 0 && salt.strengthMg < 1) {
-    return `${salt.molecule} ${Math.round(salt.strengthMg * 1000)} mcg`;
+    return `${salt.molecule} ${Number((salt.strengthMg * 1000).toFixed(2))} mcg`;
   }
   return `${salt.molecule} ${salt.strengthMg} ${salt.unit}`;
 }

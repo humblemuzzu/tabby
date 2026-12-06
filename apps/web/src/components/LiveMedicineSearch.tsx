@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Search, X } from "lucide-react";
 import type { MedicineSearchHit } from "@tabby/shared";
-import { searchMedicines } from "../lib/api";
+import { getCachedSearch, searchMedicines } from "../lib/api";
 import { Badge, cx, formatInr } from "./ui";
 
 export interface LiveMedicineSearchProps {
@@ -22,6 +22,16 @@ export function LiveMedicineSearch({ onQuickInspect }: LiveMedicineSearchProps) 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
+  // Idle prefetch quick-chip medicines so clicking any chip renders in 0ms!
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      for (const chip of QUICK_CHIPS) {
+        searchMedicines(chip, 8).catch(() => {});
+      }
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, []);
+
   useEffect(() => {
     const trimmed = query.trim();
     if (trimmed.length < 2) {
@@ -30,24 +40,35 @@ export function LiveMedicineSearch({ onQuickInspect }: LiveMedicineSearchProps) 
       setIsLoading(false);
       return;
     }
-    let cancelled = false;
+
+    // 0ms instant hit from client cache!
+    const instant = getCachedSearch(trimmed, 8);
+    if (instant) {
+      setHits(instant);
+      setErrorMsg(null);
+      setIsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setIsLoading(true);
       setErrorMsg(null);
       try {
-        const results = await searchMedicines(trimmed, 8);
-        if (!cancelled) setHits(results);
-      } catch {
-        if (!cancelled) {
+        const results = await searchMedicines(trimmed, 8, controller.signal);
+        if (!controller.signal.aborted) setHits(results);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (!controller.signal.aborted) {
           setHits([]);
-          setErrorMsg("Search isn't available right now. Start the Tabby server to look up medicines.");
+          setErrorMsg("Search isn't available right now. Please try again.");
         }
       } finally {
-        if (!cancelled) setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
-    }, 160);
+    }, 60);
     return () => {
-      cancelled = true;
+      controller.abort();
       window.clearTimeout(timer);
     };
   }, [query]);

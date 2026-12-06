@@ -109,8 +109,11 @@ export function ExecutiveStrip({ result, language, onLanguageChange, onJump }: E
               <p className="mt-2 text-[34px] leading-tight tracking-[-0.01em] text-ink">every month</p>
               <div className="mt-7 border-t border-ink/10 pt-6">
                 <p className="text-[15px] text-ink">
-                  That is {formatInr(result.savings.projectedAnnualSavingsInr)} a year, for the same medicine from a
-                  government store. About {result.savings.averageSavingsPercent}% cheaper.
+                  {formatInr(result.savings.totalMonthlyBrandedInr)} branded, or{" "}
+                  {formatInr(result.savings.totalMonthlyGenericInr)} for the same medicine from a government store.
+                  {result.savings.projectedAnnualSavingsInr > result.savings.totalMonthlySavingsInr * 2
+                    ? ` That adds up to ${formatInr(result.savings.projectedAnnualSavingsInr)} a year.`
+                    : ` About ${result.savings.averageSavingsPercent}% cheaper.`}
                 </p>
               </div>
               <div className="mt-auto pt-8">

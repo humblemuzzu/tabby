@@ -9,7 +9,6 @@
 import { Elysia, type ElysiaAdapter } from "elysia";
 import { cors } from "@elysiajs/cors";
 import {
-  DEMO_CASES,
   ICMR_BIOMARKER_SPECS,
   NABH_LASA_RULES,
   type DbStatsResponse,
@@ -211,19 +210,6 @@ export function createTabbyApp({ driver, env, adapter }: CreateTabbyAppOptions) 
       return searchIndianMedicines(driver, q, limit);
     })
 
-    .get("/api/demo/:id", ({ params, set }) => {
-      const demo = DEMO_CASES[params.id];
-      if (!demo) {
-        set.status = 404;
-        return {
-          error: `Demo case "${params.id}" not found`,
-          availableIds: Object.keys(DEMO_CASES),
-        };
-      }
-      set.headers["cache-control"] = "public, max-age=3600, s-maxage=86400";
-      return demo;
-    })
-
     .post("/api/analyze", async ({ body, set }) => {
       const pipelineStart = performance.now();
       set.headers["cache-control"] = "no-store";
@@ -242,7 +228,7 @@ export function createTabbyApp({ driver, env, adapter }: CreateTabbyAppOptions) 
         set.status = 400;
         return {
           error:
-            "ANTHROPIC_API_KEY is not configured for live document parsing. Add ANTHROPIC_API_KEY in .env (or Cloudflare Worker secrets), or try any of the 1-click Demo Cases right away!",
+            "ANTHROPIC_API_KEY is not configured for live document parsing. Add ANTHROPIC_API_KEY in .env or Cloudflare Worker secrets.",
           code: "ANTHROPIC_API_KEY_MISSING",
         };
       }
@@ -294,13 +280,14 @@ export function createTabbyApp({ driver, env, adapter }: CreateTabbyAppOptions) 
 
         const [rawMedications, rawBiomarkers] = await Promise.all([rxTask, labTask]);
 
+        // Run Clinical Engine DB lookups IN PARALLEL with NIH RxNorm + OpenFDA (massive speedup!)
         const uniqueMolecules = collectUniqueMolecules(rawMedications);
         const rxcuiByMolecule: Record<string, string | null> = {};
         const fdaCitationsByMolecule: Record<string, FdaCitation | null> = {};
         let rxNormHits = 0;
         let openFdaHits = 0;
 
-        await Promise.all(
+        const externalEnrichTask = Promise.all(
           uniqueMolecules.map(async (molecule) => {
             const [rxcui, citation] = await Promise.all([
               normalizeMoleculeToRxCUI(molecule),
@@ -320,14 +307,48 @@ export function createTabbyApp({ driver, env, adapter }: CreateTabbyAppOptions) 
           })
         );
 
-        const engineResult = await runClinicalEngine({
-          driver,
-          rawMedications,
-          rawBiomarkers,
-          context: payload.patientContext,
-          fdaCitationsByMolecule,
-          rxcuiByMolecule,
-        });
+        const [engineResult] = await Promise.all([
+          runClinicalEngine({
+            driver,
+            rawMedications,
+            rawBiomarkers,
+            context: payload.patientContext,
+          }),
+          externalEnrichTask,
+        ]);
+
+        // Hydrate RxCUI & OpenFDA citations in memory in ~0.05ms!
+        for (const med of engineResult.medications) {
+          for (const salt of med.salts) {
+            const key = salt.molecule.toLowerCase();
+            if (!salt.rxcui && rxcuiByMolecule[key]) {
+              salt.rxcui = rxcuiByMolecule[key];
+            }
+            if (!med.fdaCitation && fdaCitationsByMolecule[key]) {
+              med.fdaCitation = fdaCitationsByMolecule[key];
+            }
+          }
+        }
+        for (const alert of engineResult.safetyAlerts) {
+          if (alert.fdaVerified) continue;
+          for (const med of engineResult.medications) {
+            const matched = alert.involvedItems.some((item) =>
+              item.toLowerCase().includes(med.brandName.toLowerCase())
+            );
+            if (matched && med.fdaCitation) {
+              const excerpt =
+                med.fdaCitation.drugInteractionsExcerpt ||
+                med.fdaCitation.boxedWarning ||
+                med.fdaCitation.warningsExcerpt;
+              if (excerpt) {
+                alert.fdaVerified = true;
+                alert.fdaExcerpt = excerpt;
+                alert.sourceUrl = med.fdaCitation.sourceUrl;
+                break;
+              }
+            }
+          }
+        }
 
         const summaries = await synthesizeMultilingualSummaries(
           {

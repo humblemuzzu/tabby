@@ -2,14 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
 import { AlertCircle, ChevronRight, X } from "lucide-react";
 import {
-  DEMO_CASE_META,
-  DEMO_CASES,
   type DbStatsResponse,
   type LanguageCode,
   type TabbyAnalysisResult,
   type PatientContext,
 } from "@tabby/shared";
-import { analyzeDocuments, fetchDbStats, fetchDemoCase } from "./lib/api";
+import { analyzeDocuments, fetchDbStats } from "./lib/api";
 import { Header } from "./components/Header";
 import { HomeView, type UploadMode } from "./components/HomeView";
 import { SplitUpload } from "./components/SplitUpload";
@@ -122,32 +120,6 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
-  const handleLoadDemo = useCallback(
-    async (id: string) => {
-      setError(null);
-      setIsAnalyzing(true);
-      setActiveStage("Opening sample patient");
-
-      const meta = DEMO_CASE_META.find((item) => item.id === id);
-      if (meta) handleLanguageChange(meta.defaultLanguage);
-
-      try {
-        showResult(await fetchDemoCase(id));
-      } catch (err) {
-        const localFallback = DEMO_CASES[id];
-        if (localFallback) {
-          showResult(localFallback);
-        } else {
-          setError(err instanceof Error ? err.message : "Could not open the sample patient.");
-        }
-      } finally {
-        setIsAnalyzing(false);
-        setActiveStage("");
-      }
-    },
-    [handleLanguageChange, showResult]
-  );
-
   const handleAnalyze = useCallback(
     async (payload: { rxImageBase64?: string; rxMimeType?: string; labFileBase64?: string; labMimeType?: string }) => {
       setError(null);
@@ -167,7 +139,7 @@ export function App() {
         setError(
           err instanceof Error
             ? err.message
-            : "We couldn't check these files. Check your connection, or try a sample patient."
+            : "We couldn't check these files. Please check your connection and try again."
         );
       } finally {
         clearStageTimer();
@@ -205,7 +177,6 @@ export function App() {
         onSelectTab={setActiveTab}
         onHome={goHome}
         onStartCheck={() => openUpload("both")}
-        onLoadDemo={handleLoadDemo}
         stats={stats}
       />
 
@@ -231,7 +202,6 @@ export function App() {
               context={context}
               onContextChange={handleContextChange}
               onAnalyze={handleAnalyze}
-              onLoadDemo={handleLoadDemo}
               isAnalyzing={isAnalyzing}
               activeStage={activeStage}
             />
@@ -239,7 +209,7 @@ export function App() {
         ) : (
           <>
             {errorBanner}
-            <HomeView onStart={openUpload} onLoadDemo={handleLoadDemo} isBusy={isAnalyzing} stats={stats} />
+            <HomeView onStart={openUpload} stats={stats} />
           </>
         )}
       </main>
@@ -323,7 +293,7 @@ function ResultsView({
       >
         <Tabs.List
           aria-label="Result sections"
-          className="no-print sticky top-[72px] z-30 -mx-5 flex gap-2 overflow-x-auto bg-canvas/90 px-5 py-3 backdrop-blur-md sm:mx-0 sm:px-0"
+          className="no-print sticky top-[72px] z-30 -mx-5 flex gap-2 overflow-x-auto [scrollbar-width:none] bg-canvas/90 px-5 py-3 backdrop-blur-md sm:mx-0 sm:px-0"
         >
           {tabs.map((tab) => (
             <Tabs.Trigger
