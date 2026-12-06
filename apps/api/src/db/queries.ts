@@ -4,14 +4,166 @@ import {
   type MedicineSearchHit,
 } from "../../../../packages/shared/src";
 import { LruCache, type SqlDriver } from "./driver";
+import { DB_COUNTS, OFFLINE_MEDICINES } from "./generated-index";
 
 const searchLru = new LruCache<string, MedicineSearchHit[]>(1024);
 const brandLru = new LruCache<string, BrandMatchResult | null>(1024);
 const jaLru = new LruCache<string, JanAushadhiHit | null>(1024);
 const ddiLru = new LruCache<string, { severity: "MAJOR" | "MODERATE" | "MINOR"; atcCode: string } | null>(2048);
 
+/**
+ * Answers from the bundled slice of the catalogue. Used only when D1 returned
+ * nothing, so a read-quota failure degrades to a smaller index instead of an
+ * empty result or a 500.
+ */
+function searchOfflineIndex(cleaned: string, limit: number): RawIndianMedicineRow[] {
+  const tokens = tokenizeAlphaNum(cleaned).filter((t) => t.length >= 2);
+  if (tokens.length === 0) return [];
+  const hits: RawIndianMedicineRow[] = [];
+  for (const row of OFFLINE_MEDICINES) {
+    const hay = `${row.n} ${row.s}`.toLowerCase();
+    if (!tokens.every((t) => hay.includes(t))) continue;
+    hits.push({
+      id: row.i,
+      name: row.n,
+      price_inr: row.p,
+      is_discontinued: 0,
+      manufacturer: row.m,
+      pack_size: row.k,
+      salt_composition: row.s,
+      medicine_desc: "",
+      side_effects: row.e,
+      drug_interactions_json: "",
+    });
+    if (hits.length >= limit) break;
+  }
+  return hits;
+}
+
+// Zero-D1-Quota Edge Asset Shard Caches (ALL 253,973 Indian meds + 2,479 Jan Aushadhi + 137,511 DDInter!)
+type MedShardTuple = [number, string, number, number, string, string, string];
+type JaShardTuple = [number, number, string, string, string, string, number, string, string];
+
+const medShardRamCache = new Map<string, RawIndianMedicineRow[]>();
+const ddiShardRamCache = new Map<string, Record<string, string>>();
+
+function shardBucketKey(str: string): string {
+  const ch = (str || "").trim().toLowerCase().charAt(0);
+  return ch >= "a" && ch <= "z" ? ch : "_";
+}
+
+async function fetchAssetJson<T>(driver: SqlDriver, assetPath: string): Promise<T | null> {
+  if (!driver.assets) return null;
+  try {
+    const res = await driver.assets.fetch(new Request(`https://tabby.local${assetPath}`));
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+async function getMedShard(driver: SqlDriver, letter: string): Promise<RawIndianMedicineRow[]> {
+  const cached = medShardRamCache.get(letter);
+  if (cached) return cached;
+  const tuples = await fetchAssetJson<MedShardTuple[]>(driver, `/idx/meds/${letter}.json`);
+  if (!tuples) return [];
+  const rows: RawIndianMedicineRow[] = tuples.map((t) => ({
+    id: t[0],
+    name: t[1],
+    price_inr: t[2],
+    is_discontinued: t[3],
+    manufacturer: t[4],
+    pack_size: t[5],
+    salt_composition: t[6],
+    medicine_desc: "",
+    side_effects: "",
+    drug_interactions_json: "",
+  }));
+  // Keep up to 5 letter shards warm in Worker RAM (~5-8 MB)
+  if (medShardRamCache.size >= 5) {
+    const oldest = medShardRamCache.keys().next().value;
+    if (oldest !== undefined) medShardRamCache.delete(oldest);
+  }
+  medShardRamCache.set(letter, rows);
+  return rows;
+}
+
+async function getDdiShard(driver: SqlDriver, letter: string): Promise<Record<string, string>> {
+  const cached = ddiShardRamCache.get(letter);
+  if (cached) return cached;
+  const map = (await fetchAssetJson<Record<string, string>>(driver, `/idx/ddi/${letter}.json`)) ?? {};
+  ddiShardRamCache.set(letter, map);
+  return map;
+}
+
+async function queryEdgeMedShard(
+  driver: SqlDriver,
+  cleanedQuery: string,
+  maxCandidates = 40
+): Promise<RawIndianMedicineRow[]> {
+  const tokens = tokenizeAlphaNum(cleanedQuery);
+  if (tokens.length === 0) return [];
+  const letter = shardBucketKey(tokens[0]);
+  const shard = await getMedShard(driver, letter);
+  if (shard.length === 0) return [];
+
+  const exactMatches: RawIndianMedicineRow[] = [];
+  const prefixMatches: RawIndianMedicineRow[] = [];
+  const firstTok = tokens[0];
+  const restTokens = tokens.slice(1);
+
+  for (let i = 0; i < shard.length; i++) {
+    const row = shard[i];
+    const nameLower = row.name.toLowerCase();
+    if (!nameLower.startsWith(firstTok)) continue;
+
+    if (restTokens.length === 0) {
+      if (nameLower === firstTok || nameLower.startsWith(`${firstTok} `) || nameLower.startsWith(`${firstTok}-`)) {
+        exactMatches.push(row);
+      } else {
+        prefixMatches.push(row);
+      }
+    } else {
+      const haystack = `${nameLower} ${(row.salt_composition ?? "").toLowerCase()}`;
+      let allMatch = true;
+      for (let t = 0; t < restTokens.length; t++) {
+        if (!haystack.includes(restTokens[t])) {
+          allMatch = false;
+          break;
+        }
+      }
+      if (allMatch) exactMatches.push(row);
+    }
+
+    if (exactMatches.length >= maxCandidates) break;
+  }
+
+  if (exactMatches.length + prefixMatches.length < 8) {
+    for (let i = 0; i < shard.length; i++) {
+      const row = shard[i];
+      const haystack = `${row.name.toLowerCase()} ${(row.salt_composition ?? "").toLowerCase()}`;
+      if (tokens.every((tok) => haystack.includes(tok))) {
+        prefixMatches.push(row);
+        if (prefixMatches.length >= maxCandidates) break;
+      }
+    }
+  }
+
+  const combined: RawIndianMedicineRow[] = [];
+  const seen = new Set<number>();
+  for (const r of [...exactMatches, ...prefixMatches]) {
+    if (!seen.has(r.id)) {
+      combined.push(r);
+      seen.add(r.id);
+      if (combined.length >= maxCandidates) break;
+    }
+  }
+  return combined;
+}
+
 // In-memory V8 RAM inverted index over ALL 2,479 Jan Aushadhi generics!
-// Loaded ONCE per isolate in 1 tiny query -> every Jan Aushadhi match runs in ~0.03ms (ZERO D1 round-trips!).
+// Loaded ONCE per isolate -> every Jan Aushadhi match runs in ~0.03ms (ZERO D1 round-trips!).
 interface JanAushadhiRamIndex {
   rows: RawJanAushadhiRow[];
   byToken: Map<string, RawJanAushadhiRow[]>;
@@ -24,11 +176,32 @@ async function getJanAushadhiRamIndex(driver: SqlDriver): Promise<JanAushadhiRam
   if (jaRamIndexPromise) return jaRamIndexPromise;
 
   jaRamIndexPromise = (async () => {
-    const rows = await driver.all<RawJanAushadhiRow>(
-      `SELECT id, drug_code, generic_name, normalized_salt, primary_molecule,
-              unit_size, mrp_inr, group_name, compare_price
-       FROM jan_aushadhi`
-    );
+    let rows: RawJanAushadhiRow[] = [];
+    try {
+      if (driver.dialect === "edge-assets") {
+        const tuples = (await fetchAssetJson<JaShardTuple[]>(driver, "/idx/jan_aushadhi.json")) ?? [];
+        rows = tuples.map((t) => ({
+          id: t[0],
+          drug_code: t[1],
+          generic_name: t[2],
+          normalized_salt: t[3],
+          primary_molecule: t[4],
+          unit_size: t[5],
+          mrp_inr: t[6],
+          group_name: t[7],
+          compare_price: t[8],
+        }));
+      } else {
+        rows = await driver.all<RawJanAushadhiRow>(
+          `SELECT id, drug_code, generic_name, normalized_salt, primary_molecule,
+                  unit_size, mrp_inr, group_name, compare_price
+           FROM jan_aushadhi`
+        );
+      }
+    } catch {
+      jaRamIndexPromise = null;
+      return { rows: [], byToken: new Map<string, RawJanAushadhiRow[]>() };
+    }
     const byToken = new Map<string, RawJanAushadhiRow[]>();
     for (const row of rows) {
       const text = `${row.generic_name} ${row.normalized_salt ?? ""} ${row.primary_molecule ?? ""}`
@@ -401,41 +574,40 @@ export function parseSaltComposition(saltStr: string | null | undefined): Parsed
 }
 
 /**
- * Returns live row counts across the 3 compiled clinical tables (single batched round-trip on D1!).
+ * Row counts come from the build-time snapshot: COUNT(*) reads every row, which
+ * costs a full scan on every cold call and blew through the D1 read quota.
+ * A single-row probe still reports whether the tables are reachable.
  */
 export async function getDbStats(driver: SqlDriver): Promise<DbCoreStats> {
   if (cachedStats) {
     return cachedStats;
   }
 
+  const counts = {
+    indianMedicinesCount: DB_COUNTS.indianMedicines,
+    janAushadhiCount: DB_COUNTS.janAushadhi,
+    ddiPairsCount: DB_COUNTS.ddiPairs,
+  };
+
   try {
-    const [imRows, jaRows, ddiRows] = await driver.batch<{ count: number }>([
-      { sql: "SELECT COUNT(*) as count FROM indian_medicines" },
-      { sql: "SELECT COUNT(*) as count FROM jan_aushadhi" },
-      { sql: "SELECT COUNT(*) as count FROM ddi_pairs" },
-    ]);
-    const im = imRows?.[0];
-    const ja = jaRows?.[0];
-    const ddi = ddiRows?.[0];
+    if (driver.dialect === "edge-assets") {
+      const s = await fetchAssetJson<DbCoreStats>(driver, "/idx/stats.json");
+      if (s && s.dbReady) {
+        cachedStats = s;
+        return s;
+      }
+    }
 
-    const stats: DbCoreStats = {
-      indianMedicinesCount: Number(im?.count ?? 0),
-      janAushadhiCount: Number(ja?.count ?? 0),
-      ddiPairsCount: Number(ddi?.count ?? 0),
-      dbReady: Number(im?.count ?? 0) > 0 && Number(ja?.count ?? 0) > 0 && Number(ddi?.count ?? 0) > 0,
-    };
-
+    const probe = await driver.get<{ one: number }>(
+      "SELECT 1 AS one FROM indian_medicines LIMIT 1"
+    );
+    const stats: DbCoreStats = { ...counts, dbReady: Boolean(probe) };
     if (stats.dbReady) {
       cachedStats = stats;
     }
     return stats;
   } catch {
-    return {
-      indianMedicinesCount: 0,
-      janAushadhiCount: 0,
-      ddiPairsCount: 0,
-      dbReady: false,
-    };
+    return { ...counts, dbReady: false };
   }
 }
 
@@ -616,25 +788,34 @@ export async function searchIndianMedicines(
   if (!prefixExpr) return [];
 
   const candidateLimit = Math.min(36, Math.max(limit * 4, 24));
-  const batchQueries: { sql: string; params: unknown[] }[] = [];
-  if (exactExpr) batchQueries.push({ sql: FTS_TOP_K_SQL, params: [exactExpr, candidateLimit] });
-  if (prefixExpr && prefixExpr !== exactExpr) {
-    batchQueries.push({ sql: FTS_TOP_K_SQL, params: [prefixExpr, candidateLimit] });
-  }
-
-  // Run FTS5 batch + warm Jan Aushadhi RAM index concurrently!
-  const [batchResults] = await Promise.all([
-    driver.batch<RawIndianMedicineRow>(batchQueries).catch(() => [] as RawIndianMedicineRow[][]),
-    getJanAushadhiRamIndex(driver),
-  ]);
-
   let rows: RawIndianMedicineRow[] = [];
-  const seenIds = new Set<number>();
-  for (const part of batchResults) {
-    for (const r of part) {
-      if (!seenIds.has(r.id)) {
-        rows.push(r);
-        seenIds.add(r.id);
+
+  if (driver.dialect === "edge-assets") {
+    const [edgeRows] = await Promise.all([
+      queryEdgeMedShard(driver, cleaned, candidateLimit),
+      getJanAushadhiRamIndex(driver),
+    ]);
+    rows = edgeRows;
+  } else {
+    const batchQueries: { sql: string; params: unknown[] }[] = [];
+    if (exactExpr) batchQueries.push({ sql: FTS_TOP_K_SQL, params: [exactExpr, candidateLimit] });
+    if (prefixExpr && prefixExpr !== exactExpr) {
+      batchQueries.push({ sql: FTS_TOP_K_SQL, params: [prefixExpr, candidateLimit] });
+    }
+
+    // Run FTS5 batch + warm Jan Aushadhi RAM index concurrently!
+    const [batchResults] = await Promise.all([
+      driver.batch<RawIndianMedicineRow>(batchQueries).catch(() => [] as RawIndianMedicineRow[][]),
+      getJanAushadhiRamIndex(driver),
+    ]);
+
+    const seenIds = new Set<number>();
+    for (const part of batchResults) {
+      for (const r of part) {
+        if (!seenIds.has(r.id)) {
+          rows.push(r);
+          seenIds.add(r.id);
+        }
       }
     }
   }
@@ -646,14 +827,7 @@ export async function searchIndianMedicines(
       rows = await queryIndianMedicinesFts(driver, sanitizeFtsQuery(tokens.slice(0, 2).join(" ")), candidateLimit);
     }
     if (rows.length === 0 && tokens.length >= 1) {
-      rows = await driver.all<RawIndianMedicineRow>(
-        `SELECT id, name, price_inr, is_discontinued, manufacturer, pack_size,
-                salt_composition, medicine_desc, side_effects, drug_interactions_json
-         FROM indian_medicines
-         WHERE LOWER(name) LIKE ?
-         LIMIT ?`,
-        [`${tokens[0]}%`, candidateLimit]
-      );
+      rows = searchOfflineIndex(cleaned, candidateLimit);
     }
   }
 
@@ -722,20 +896,30 @@ export async function findBestBrandMatch(
   const tokens = tokenizeAlphaNum(cleaned);
   if (tokens.length === 0) return null;
 
-  // Stage 1: Single batched D1 round-trip for exact + prefix FTS5!
-  const exactExpr = sanitizeFtsQuery(cleaned, true);
-  const prefixExpr = sanitizeFtsQuery(cleaned, false);
-  const batchQueries: { sql: string; params: unknown[] }[] = [];
-  if (exactExpr) batchQueries.push({ sql: FTS_TOP_K_SQL, params: [exactExpr, 32] });
-  if (prefixExpr && prefixExpr !== exactExpr) {
-    batchQueries.push({ sql: FTS_TOP_K_SQL, params: [prefixExpr, 32] });
-  }
-
   let candidates: RawIndianMedicineRow[] = [];
-  if (batchQueries.length > 0) {
-    const parts = await driver.batch<RawIndianMedicineRow>(batchQueries).catch(() => [] as RawIndianMedicineRow[][]);
-    const exactHits = parts[0] ?? [];
-    candidates = exactHits.length > 0 ? exactHits : (parts[1] ?? []);
+  if (driver.dialect === "edge-assets") {
+    candidates = await queryEdgeMedShard(driver, cleaned, 40);
+    if (candidates.length === 0 && tokens.length > 2) {
+      candidates = await queryEdgeMedShard(driver, tokens.slice(0, 2).join(" "), 40);
+    }
+    if (candidates.length === 0 && tokens[0].length >= 3) {
+      candidates = await queryEdgeMedShard(driver, tokens[0], 30);
+    }
+  } else {
+    // Stage 1: Single batched D1 round-trip for exact + prefix FTS5!
+    const exactExpr = sanitizeFtsQuery(cleaned, true);
+    const prefixExpr = sanitizeFtsQuery(cleaned, false);
+    const batchQueries: { sql: string; params: unknown[] }[] = [];
+    if (exactExpr) batchQueries.push({ sql: FTS_TOP_K_SQL, params: [exactExpr, 32] });
+    if (prefixExpr && prefixExpr !== exactExpr) {
+      batchQueries.push({ sql: FTS_TOP_K_SQL, params: [prefixExpr, 32] });
+    }
+
+    if (batchQueries.length > 0) {
+      const parts = await driver.batch<RawIndianMedicineRow>(batchQueries).catch(() => [] as RawIndianMedicineRow[][]);
+      const exactHits = parts[0] ?? [];
+      candidates = exactHits.length > 0 ? exactHits : (parts[1] ?? []);
+    }
   }
 
   // Split joined strength tokens like "50mcg" -> "50 mcg" if no hits
@@ -764,16 +948,9 @@ export async function findBestBrandMatch(
     candidates = await queryIndianMedicinesFts(driver, sanitizeFtsQuery(tokens[0]), 32);
   }
 
-  // Stage 5: SQL LIKE prefix fallback
+  // Stage 5: bundled index fallback (no table scan, safe when D1 is rate limited)
   if (candidates.length === 0 && tokens[0].length >= 3) {
-    candidates = await driver.all<RawIndianMedicineRow>(
-      `SELECT id, name, price_inr, is_discontinued, manufacturer, pack_size,
-              salt_composition, medicine_desc, side_effects, drug_interactions_json
-       FROM indian_medicines
-       WHERE LOWER(name) LIKE ?
-       LIMIT ?`,
-      [`${tokens[0]}%`, 25]
-    );
+    candidates = searchOfflineIndex(tokens[0], 25);
   }
 
   if (candidates.length === 0) {
@@ -1126,6 +1303,34 @@ export async function checkDdinterInteraction(
     }
   }
 
+  const severityOrder: Record<string, number> = { MAJOR: 1, MODERATE: 2, MINOR: 3 };
+  let bestHit: { severity: "MAJOR" | "MODERATE" | "MINOR"; atcCode: string } | null = null;
+
+  if (driver.dialect === "edge-assets") {
+    const codeToSev: Record<string, "MAJOR" | "MODERATE" | "MINOR"> = {
+      M: "MAJOR",
+      O: "MODERATE",
+      N: "MINOR",
+    };
+    for (const a of candidatesA) {
+      for (const b of candidatesB) {
+        const [first, second] = a < b ? [a, b] : [b, a];
+        const shard = await getDdiShard(driver, shardBucketKey(first));
+        const packed = shard[`${first}|${second}`];
+        if (!packed) continue;
+        const [sevChar, atcCode = ""] = packed.split("|");
+        const sev = codeToSev[sevChar];
+        if (sev && (!bestHit || severityOrder[sev] < severityOrder[bestHit.severity])) {
+          bestHit = { severity: sev, atcCode };
+        }
+        if (bestHit?.severity === "MAJOR") break;
+      }
+      if (bestHit?.severity === "MAJOR") break;
+    }
+    ddiLru.set(pairKey, bestHit);
+    return bestHit;
+  }
+
   const sql = `SELECT severity, atc_code
      FROM ddi_pairs
      WHERE (drug_a = ? AND drug_b = ?) OR (drug_a = ? AND drug_b = ?)
@@ -1140,8 +1345,6 @@ export async function checkDdinterInteraction(
   }
 
   const batches = await driver.batch<RawDdiRow>(statements);
-  const severityOrder: Record<string, number> = { MAJOR: 1, MODERATE: 2, MINOR: 3 };
-  let bestHit: { severity: "MAJOR" | "MODERATE" | "MINOR"; atcCode: string } | null = null;
 
   for (const rows of batches) {
     const row = rows[0];

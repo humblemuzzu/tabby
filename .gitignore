@@ -8,6 +8,7 @@ data/raw/
 data/d1/
 data/d1-bulk/
 stage-demos/
+apps/web/public/idx/
 data/*.db
 data/*.db-shm
 data/*.db-wal

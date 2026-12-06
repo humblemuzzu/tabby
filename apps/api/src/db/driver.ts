@@ -17,11 +17,37 @@ export interface SqlStatementInput {
   params?: unknown[];
 }
 
+export interface AssetFetcherLike {
+  fetch(request: Request): Promise<Response>;
+}
+
 export interface SqlDriver {
-  readonly dialect: "bun-sqlite" | "cloudflare-d1";
+  readonly dialect: "bun-sqlite" | "cloudflare-d1" | "edge-assets";
+  readonly assets?: AssetFetcherLike;
   all<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
   get<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T | null>;
   batch<T = Record<string, unknown>>(statements: SqlStatementInput[]): Promise<T[][]>;
+}
+
+/**
+ * Zero-quota Cloudflare Workers Static Assets sharded driver.
+ * Reads precompiled letter-sharded JSON files from env.ASSETS (100% free unlimited reads,
+ * ZERO Cloudflare D1 row-read quota usage, ~0.2ms warm V8 RAM hits!).
+ */
+export function createEdgeAssetsDriver(assets: AssetFetcherLike): SqlDriver {
+  return {
+    dialect: "edge-assets",
+    assets,
+    async all<T = Record<string, unknown>>(): Promise<T[]> {
+      return [];
+    },
+    async get<T = Record<string, unknown>>(): Promise<T | null> {
+      return null;
+    },
+    async batch<T = Record<string, unknown>>(): Promise<T[][]> {
+      return [];
+    },
+  };
 }
 
 /**

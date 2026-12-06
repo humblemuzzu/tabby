@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "ingest": "bun run scripts/ingest-db.ts",
+    "shards": "bun run scripts/build-edge-shards.ts",
     "d1:export": "bun run scripts/export-d1.ts",
     "d1:export:full": "bun run scripts/export-d1.ts --full",
     "dev:api": "bun --watch apps/api/src/index.ts",

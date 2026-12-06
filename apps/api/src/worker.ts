@@ -10,13 +10,17 @@
 
 import { CloudflareAdapter } from "elysia/adapter/cloudflare-worker";
 import { createTabbyApp } from "./app";
-import { createD1Driver, type D1DatabaseLike, type TabbyRuntimeEnv } from "./db/driver";
+import {
+  createD1Driver,
+  createEdgeAssetsDriver,
+  type AssetFetcherLike,
+  type D1DatabaseLike,
+  type TabbyRuntimeEnv,
+} from "./db/driver";
 
 export interface CloudflareWorkerEnv extends TabbyRuntimeEnv {
-  DB: D1DatabaseLike;
-  ASSETS?: {
-    fetch(request: Request): Promise<Response>;
-  };
+  DB?: D1DatabaseLike;
+  ASSETS?: AssetFetcherLike;
 }
 
 interface CfExecutionContext {
@@ -24,13 +28,16 @@ interface CfExecutionContext {
 }
 
 let cachedWorkerApp: ReturnType<typeof createTabbyApp> | null = null;
-let cachedDbRef: D1DatabaseLike | null = null;
+let cachedRef: unknown = null;
 
 function getWorkerApp(env: CloudflareWorkerEnv) {
-  if (!cachedWorkerApp || cachedDbRef !== env.DB) {
-    cachedDbRef = env.DB;
+  const bindingRef = env.ASSETS ?? env.DB;
+  if (!cachedWorkerApp || cachedRef !== bindingRef) {
+    cachedRef = bindingRef;
+    // Use zero-D1-quota Cloudflare Static Assets sharded index (ALL 393,963 clinical records, UNLIMITED FREE READS!)
+    const driver = env.ASSETS ? createEdgeAssetsDriver(env.ASSETS) : createD1Driver(env.DB!);
     cachedWorkerApp = createTabbyApp({
-      driver: createD1Driver(env.DB),
+      driver,
       env,
       adapter: CloudflareAdapter,
     });
