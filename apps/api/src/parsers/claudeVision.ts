@@ -28,9 +28,11 @@ import type {
 
 import type { TabbyRuntimeEnv } from "../db/driver";
 
-// Official latest Dec 2026 fast multimodal Claude model (supports native Vision, PDF, 1M context, adaptive thinking).
-// Override via CLAUDE_MODEL=claude-fable-5-2 or claude-opus-5-5 in .env / Cloudflare Worker secrets.
+// Official latest Dec 2026 fast multimodal Claude models:
+// - claude-sonnet-5-5 (effort: "low") for fast, razor-accurate handwriting & lab extraction
+// - claude-haiku-5-5 (effort: "low") for blazing-fast EN/HI/GU patient summary synthesis (~3x faster!)
 const DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5";
+const FAST_SUMMARY_MODEL = "claude-haiku-5-5";
 
 const VALID_MEAL_RELATIONS = new Set<MealRelation>([
   "EMPTY_STOMACH",
@@ -320,7 +322,7 @@ export async function extractPrescriptionViaClaude(
   // - Control reasoning depth & latency via output_config.effort.
   const response = await client.messages.create({
     model: getModel(env),
-    max_tokens: 8192,
+    max_tokens: 4096,
     system: RX_SYSTEM_PROMPT,
     messages: [
       {
@@ -328,7 +330,7 @@ export async function extractPrescriptionViaClaude(
         content: [mediaBlock, { type: "text", text: RX_USER_PROMPT }],
       },
     ],
-    ...({ output_config: { effort: "medium" } } as Record<string, unknown>),
+    ...({ output_config: { effort: "low" } } as Record<string, unknown>),
   });
 
   const rawText = collectTextFromResponse(response);
@@ -420,7 +422,7 @@ export async function extractBiomarkersFromMarkdownOrPdf(input: {
 
   const response = await client.messages.create({
     model: getModel(input.env),
-    max_tokens: 8192,
+    max_tokens: 4096,
     system: LAB_SYSTEM_PROMPT,
     messages: [
       {
@@ -428,7 +430,7 @@ export async function extractBiomarkersFromMarkdownOrPdf(input: {
         content: contentBlocks,
       },
     ],
-    ...({ output_config: { effort: "medium" } } as Record<string, unknown>),
+    ...({ output_config: { effort: "low" } } as Record<string, unknown>),
   });
 
   const rawText = collectTextFromResponse(response);
@@ -909,8 +911,8 @@ Required exact JSON format:
 Output strictly valid JSON only.`;
 
     const response = await client.messages.create({
-      model: getModel(env),
-      max_tokens: 8192,
+      model: FAST_SUMMARY_MODEL,
+      max_tokens: 3000,
       system: MULTILINGUAL_SYSTEM_PROMPT,
       messages: [{ role: "user", content: userPrompt }],
       ...({ output_config: { effort: "low" } } as Record<string, unknown>),

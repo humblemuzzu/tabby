@@ -7,6 +7,7 @@ dist/
 data/raw/
 data/d1/
 data/d1-bulk/
+stage-demos/
 data/*.db
 data/*.db-shm
 data/*.db-wal

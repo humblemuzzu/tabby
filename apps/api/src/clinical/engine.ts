@@ -333,17 +333,51 @@ function parsePackUnitCount(packStr: string | null | undefined): number {
   return 10;
 }
 
-function matchBiomarkerSpec(rawName: string): BiomarkerRefSpec | null {
-  const norm = rawName
-    .toLowerCase()
+function isUnitCompatibleWithSpec(rawUnit: string, spec: BiomarkerRefSpec): boolean {
+  const u = (rawUnit || "").toLowerCase().replace(/\s+/g, "");
+  if (!u) return true;
+  if (/hpf|lpf|ratio|index/.test(u)) return false;
+  if (spec.id === "hba1c" && u.includes("mmol")) return false; // IFCC mmol/mol != NGSP %
+  if (spec.id === "creatinine" && !u.includes("mg") && !u.includes("dl")) return false;
+  return true;
+}
+
+function normalizeValueForCriticalCheck(value: number, rawUnit: string, spec: BiomarkerRefSpec | null): number {
+  if (!spec) return value;
+  const u = (rawUnit || "").toLowerCase().replace(/\s+/g, "");
+  if (spec.id === "platelets" || spec.id === "wbc") {
+    if (/lakh/.test(u)) return value * 100000;
+    if (/10\^?9|10\^?3|10e3|thou|k\/|×10/.test(u) || (spec.id === "platelets" && value < 2000 && !u.includes("lakh"))) {
+      return value * 1000;
+    }
+  }
+  return value;
+}
+
+function matchBiomarkerSpec(rawName: string, rawUnit = ""): BiomarkerRefSpec | null {
+  const rawLower = rawName.toLowerCase().trim();
+  const unitLower = (rawUnit || "").toLowerCase().trim();
+
+  // Never let ratios, urine microscopy, Non-HDL, or IFCC mmol/mol collide with base serum specs!
+  if (
+    /\bratio\b|\bnon[\s-]?hdl\b|\burine\b|\bdirect\s+bilirubin|\bindirect\s+bilirubin|\bmpv\b|\bpdw\b|\brdw\b|\bpct\b|\bmean\s+platelet|\babsolute\s+(?:lymph|neutro|mono|eosino|baso)|\bestimated\s+average\s+glucose|\beag\b/i.test(
+      rawLower
+    ) ||
+    rawLower.includes("/") ||
+    /\/hpf|\/lpf|\bratio\b|mmol\/mol/i.test(unitLower)
+  ) {
+    return null;
+  }
+
+  const norm = rawLower
     .replace(/\([^)]*\)/g, " ")
     .replace(/[^a-z0-9+\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  const rawLower = rawName.toLowerCase().trim();
 
   // Pass 1: Exact match against canonicalName or alias
   for (const spec of ICMR_BIOMARKER_SPECS) {
+    if (!isUnitCompatibleWithSpec(rawUnit, spec)) continue;
     if (spec.canonicalName.toLowerCase() === rawLower) return spec;
     for (const alias of spec.aliases) {
       if (alias.toLowerCase() === rawLower || alias.toLowerCase() === norm) {
@@ -352,15 +386,15 @@ function matchBiomarkerSpec(rawName: string): BiomarkerRefSpec | null {
     }
   }
 
-  // Pass 2: Longest alias substring match (prevents "cholesterol" beating "hdl cholesterol" or "vitamin d" colliding)
+  // Pass 2: Longest alias substring match
   let bestSpec: BiomarkerRefSpec | null = null;
   let bestAliasLen = 0;
 
   for (const spec of ICMR_BIOMARKER_SPECS) {
+    if (!isUnitCompatibleWithSpec(rawUnit, spec)) continue;
     for (const alias of spec.aliases) {
       const a = alias.toLowerCase();
       if (a.length < 2) continue;
-      // Avoid short aliases like "hb" matching "hba1c" or "tg" matching unrelated words
       const wordBoundaryRe = new RegExp(`(?:^|[^a-z0-9])${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|[^a-z0-9])`, "i");
       if (wordBoundaryRe.test(rawLower) || wordBoundaryRe.test(norm)) {
         if (a.length > bestAliasLen) {
@@ -405,18 +439,21 @@ function classifyBiomarkerStatus(
   value: number,
   refMin: number | null,
   refMax: number | null,
-  spec: BiomarkerRefSpec | null
+  spec: BiomarkerRefSpec | null,
+  rawUnit = ""
 ): BiomarkerStatus {
-  // Explicit clinical critical thresholds
-  if (spec?.id === "platelets" && value < 50000) return "CRITICAL_LOW";
-  if (spec?.id === "potassium" && value > 5.8) return "CRITICAL_HIGH";
-  if (spec?.id === "hb" && value < 8.0) return "CRITICAL_LOW";
-  if (spec?.id === "creatinine" && value > 2.5) return "CRITICAL_HIGH";
+  const normCriticalVal = normalizeValueForCriticalCheck(value, rawUnit, spec);
 
-  if (spec?.criticalLow !== undefined && value < spec.criticalLow) {
+  // Explicit clinical critical thresholds (unit-normalized!)
+  if (spec?.id === "platelets" && normCriticalVal < 50000) return "CRITICAL_LOW";
+  if (spec?.id === "potassium" && normCriticalVal > 5.8) return "CRITICAL_HIGH";
+  if (spec?.id === "hb" && normCriticalVal < 8.0) return "CRITICAL_LOW";
+  if (spec?.id === "creatinine" && normCriticalVal > 2.5) return "CRITICAL_HIGH";
+
+  if (spec?.criticalLow !== undefined && normCriticalVal < spec.criticalLow) {
     return "CRITICAL_LOW";
   }
-  if (spec?.criticalHigh !== undefined && value > spec.criticalHigh) {
+  if (spec?.criticalHigh !== undefined && normCriticalVal > spec.criticalHigh) {
     return "CRITICAL_HIGH";
   }
 
@@ -917,11 +954,11 @@ export async function runClinicalEngine(input: ClinicalEngineInput): Promise<Cli
     }
   }
 
-  // --- STAGE 4: Pairwise DDI Screening (Curated Indian Rules -> 137k DDInter DB -> Embedded Indian CSV) ---
-  for (let i = 0; i < activeRecords.length; i++) {
-    for (let j = i + 1; j < activeRecords.length; j++) {
-      const recA = activeRecords[i];
-      const recB = activeRecords[j];
+  // --- STAGE 4: Pairwise DDI Screening across ALL decoded meds (never suppress a MAJOR clash even on low-confidence handwriting!) ---
+  for (let i = 0; i < medRecords.length; i++) {
+    for (let j = i + 1; j < medRecords.length; j++) {
+      const recA = medRecords[i];
+      const recB = medRecords[j];
       const pairId = [recA.med.id, recB.med.id].sort().join("::");
 
       // Skip timing-clash pairs already resolved in Stage 5
@@ -1071,7 +1108,7 @@ export async function runClinicalEngine(input: ClinicalEngineInput): Promise<Cli
 
   for (let i = 0; i < rawBiomarkers.length; i++) {
     const raw = rawBiomarkers[i];
-    const spec = matchBiomarkerSpec(raw.name);
+    const spec = matchBiomarkerSpec(raw.name, raw.unit);
 
     const specMin = spec ? (context.sex === "female" ? spec.femaleMin : spec.maleMin) : null;
     const specMax = spec ? (context.sex === "female" ? spec.femaleMax : spec.maleMax) : null;
@@ -1081,7 +1118,7 @@ export async function runClinicalEngine(input: ClinicalEngineInput): Promise<Cli
     const refMax = hasPrintedRef ? (raw.printedRefMax ?? specMax) : specMax;
     const refSource: DecodedBiomarker["refSource"] = hasPrintedRef ? "lab_printed" : "icmr_nabl";
 
-    const status = classifyBiomarkerStatus(raw.value, refMin, refMax, spec);
+    const status = classifyBiomarkerStatus(raw.value, refMin, refMax, spec, raw.unit);
     const percentPosition = computeBiomarkerPosition(raw.value, refMin, refMax);
 
     const decodedBio: DecodedBiomarker = {
@@ -1105,20 +1142,21 @@ export async function runClinicalEngine(input: ClinicalEngineInput): Promise<Cli
       bioBySpecId.set(spec.id, decodedBio);
     }
 
-    // Emergency Critical Lab Detection
-    if (spec?.id === "platelets" && raw.value < 50000) {
+    // Emergency Critical Lab Detection (unit-normalized so 226 10^9/L Platelets = 2,26,000 /µL NORMAL!)
+    const critVal = normalizeValueForCriticalCheck(raw.value, raw.unit, spec);
+    if (spec?.id === "platelets" && critVal < 50000) {
       emergencyReasons.push(
-        `CRITICAL PLATELET COUNT (${raw.value.toLocaleString("en-IN")} /µL — below 50,000): High bleeding risk; seek urgent medical evaluation immediately.`
+        `CRITICAL PLATELET COUNT (${critVal.toLocaleString("en-IN")} /µL — below 50,000): High bleeding risk; seek urgent medical evaluation immediately.`
       );
-    } else if (spec?.id === "potassium" && raw.value > 5.8) {
+    } else if (spec?.id === "potassium" && critVal > 5.8) {
       emergencyReasons.push(
         `CRITICAL HIGH POTASSIUM (${raw.value} mEq/L — above 5.8): Risk of dangerous heart rhythm disturbances; contact a doctor or emergency care immediately.`
       );
-    } else if (spec?.id === "hb" && raw.value < 8.0) {
+    } else if (spec?.id === "hb" && critVal < 8.0) {
       emergencyReasons.push(
         `CRITICAL LOW HEMOGLOBIN (${raw.value} g/dL — below 8.0): Severe anemia requiring prompt medical evaluation.`
       );
-    } else if (spec?.id === "creatinine" && raw.value > 2.5) {
+    } else if (spec?.id === "creatinine" && critVal > 2.5) {
       emergencyReasons.push(
         `CRITICAL ELEVATED CREATININE (${raw.value} mg/dL — above 2.5): Significant kidney impairment; seek prompt physician evaluation and avoid NSAID painkillers.`
       );

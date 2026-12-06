@@ -2,8 +2,8 @@
 
 /* Values eyeballed from the Hims reference screenshots (1512px-wide retina captures), not measured. */
 @theme {
-  --font-sans: "Figtree", "Noto Sans Devanagari", "Noto Sans Gujarati", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-brand: "Fraunces", Georgia, serif;
+  --font-sans: "Satoshi", "Noto Sans Devanagari", "Noto Sans Gujarati", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-brand: "Zodiak", Georgia, serif;
 
   --color-paper: #ffffff;
   --color-canvas: #f8f7f4;

@@ -75,7 +75,7 @@ export function HomeView({
   return (
     <>
       <section className="pt-8 pb-12 sm:pt-12 lg:pt-14">
-        <h1 className="text-[clamp(48px,7.4vw,96px)] leading-[1.02] font-medium tracking-[-0.04em] text-ink">
+        <h1 className="text-[clamp(48px,7.4vw,96px)] leading-[1.02] font-medium tracking-[-0.03em] text-ink">
           <span className="block text-mustard">Prescriptions,</span>
           <span className="block">made clear for you</span>
         </h1>
