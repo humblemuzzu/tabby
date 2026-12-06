@@ -44,7 +44,13 @@ function clipForTts(text: string): string {
  * Returns `{ provider: "browser-speech", langCode, text }` cleanly whenever
  * `SARVAM_API_KEY` is absent or the upstream request fails.
  */
-export async function synthesizeSpeech(text: string, language: LanguageCode): Promise<TtsResponse> {
+import type { TabbyRuntimeEnv } from "../db/driver";
+
+export async function synthesizeSpeech(
+  text: string,
+  language: LanguageCode,
+  env?: TabbyRuntimeEnv
+): Promise<TtsResponse> {
   const langCode = LANG_CODE_MAP[language] ?? "en-IN";
   const cleanedText = text.trim();
 
@@ -56,7 +62,7 @@ export async function synthesizeSpeech(text: string, language: LanguageCode): Pr
     };
   }
 
-  const apiKey = process.env.SARVAM_API_KEY?.trim();
+  const apiKey = (env?.SARVAM_API_KEY ?? globalThis.process?.env?.SARVAM_API_KEY)?.trim();
   if (!apiKey) {
     return {
       provider: "browser-speech",

@@ -26,6 +26,8 @@ import type {
   ScheduleSlots,
 } from "@tabby/shared";
 
+import type { TabbyRuntimeEnv } from "../db/driver";
+
 const DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-5-20250929";
 
 const VALID_MEAL_RELATIONS = new Set<MealRelation>([
@@ -36,12 +38,12 @@ const VALID_MEAL_RELATIONS = new Set<MealRelation>([
   "ANYTIME",
 ]);
 
-function getModel(): string {
-  return process.env.CLAUDE_MODEL?.trim() || DEFAULT_CLAUDE_MODEL;
+function getModel(env?: TabbyRuntimeEnv): string {
+  return (env?.CLAUDE_MODEL ?? globalThis.process?.env?.CLAUDE_MODEL)?.trim() || DEFAULT_CLAUDE_MODEL;
 }
 
-function createAnthropicClient(): Anthropic {
-  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+function createAnthropicClient(env?: TabbyRuntimeEnv): Anthropic {
+  const apiKey = (env?.ANTHROPIC_API_KEY ?? globalThis.process?.env?.ANTHROPIC_API_KEY)?.trim();
   if (!apiKey) {
     throw new Error("ANTHROPIC_API_KEY is not configured");
   }
@@ -285,9 +287,10 @@ If no medications are visible, return { "medications": [] }. Output strictly val
 
 export async function extractPrescriptionViaClaude(
   base64Image: string,
-  mimeType: string
+  mimeType: string,
+  env?: TabbyRuntimeEnv
 ): Promise<RawExtractedMedication[]> {
-  const client = createAnthropicClient();
+  const client = createAnthropicClient(env);
   const { data, detectedMime } = stripDataUrlPrefix(base64Image);
   const resolvedMime = (mimeType || detectedMime || "image/jpeg").toLowerCase().trim();
 
@@ -311,7 +314,7 @@ export async function extractPrescriptionViaClaude(
         };
 
   const response = await client.messages.create({
-    model: getModel(),
+    model: getModel(env),
     max_tokens: 4096,
     temperature: 0.1,
     system: RX_SYSTEM_PROMPT,
@@ -369,8 +372,9 @@ export async function extractBiomarkersFromMarkdownOrPdf(input: {
   markdown?: string;
   base64File?: string;
   mimeType?: string;
+  env?: TabbyRuntimeEnv;
 }): Promise<RawExtractedBiomarker[]> {
-  const client = createAnthropicClient();
+  const client = createAnthropicClient(input.env);
   const contentBlocks: ContentBlockParam[] = [];
 
   if (input.markdown && input.markdown.trim().length > 0) {
@@ -410,7 +414,7 @@ export async function extractBiomarkersFromMarkdownOrPdf(input: {
   }
 
   const response = await client.messages.create({
-    model: getModel(),
+    model: getModel(input.env),
     max_tokens: 4096,
     temperature: 0.0,
     system: LAB_SYSTEM_PROMPT,
@@ -813,16 +817,17 @@ function isValidLangSummary(obj: unknown, expectedLang: LanguageCode): obj is Mu
  * whenever ANTHROPIC_API_KEY is missing or the LLM call/parsing fails.
  */
 export async function synthesizeMultilingualSummaries(
-  input: SummarySynthesisInput
+  input: SummarySynthesisInput,
+  env?: TabbyRuntimeEnv
 ): Promise<Record<LanguageCode, MultilingualSummary>> {
   const fallback = buildDeterministicSummaries(input);
 
-  if (!process.env.ANTHROPIC_API_KEY?.trim()) {
+  if (!(env?.ANTHROPIC_API_KEY ?? globalThis.process?.env?.ANTHROPIC_API_KEY)?.trim()) {
     return fallback;
   }
 
   try {
-    const client = createAnthropicClient();
+    const client = createAnthropicClient(env);
 
     const compactClinicalBrief = {
       patientContext: input.context,
@@ -899,7 +904,7 @@ Required exact JSON format:
 Output strictly valid JSON only.`;
 
     const response = await client.messages.create({
-      model: getModel(),
+      model: getModel(env),
       max_tokens: 4096,
       temperature: 0.3,
       system: MULTILINGUAL_SYSTEM_PROMPT,

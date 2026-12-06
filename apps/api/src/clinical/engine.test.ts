@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { PatientContext, RawExtractedBiomarker, RawExtractedMedication } from "../../../../packages/shared/src";
+import { createBunSqliteDriver } from "../db/bunDriver";
 import {
   checkDdinterInteraction,
   findBestBrandMatch,
@@ -10,6 +11,8 @@ import {
 } from "../db/queries";
 import { runClinicalEngine } from "./engine";
 
+const driver = createBunSqliteDriver();
+
 const DEFAULT_CONTEXT: PatientContext = {
   sex: "male",
   ageBracket: "60+",
@@ -19,15 +22,15 @@ const DEFAULT_CONTEXT: PatientContext = {
 };
 
 describe("Tabby SQLite FTS5 Query Layer (tabby.db)", () => {
-  test("getDbStats() returns 253k+ Indian medicines, 2,400+ Jan Aushadhi, 137k+ DDInter pairs", () => {
-    const stats = getDbStats();
+  test("getDbStats() returns 253k+ Indian medicines, 2,400+ Jan Aushadhi, 137k+ DDInter pairs", async () => {
+    const stats = await getDbStats(driver);
     expect(stats.dbReady).toBe(true);
     expect(stats.indianMedicinesCount).toBeGreaterThanOrEqual(253000);
     expect(stats.janAushadhiCount).toBeGreaterThanOrEqual(2400);
     expect(stats.ddiPairsCount).toBeGreaterThanOrEqual(137000);
   });
 
-  test("sanitizeFtsQuery() safely neutralizes FTS5 special characters and operators", () => {
+  test("sanitizeFtsQuery() safely neutralizes FTS5 special characters and operators", async () => {
     const nastyInputs = [
       "Glycomet-GP 2 (SR) + 500/2*",
       `"Pan-D" OR NOT 'Augmentin'`,
@@ -37,18 +40,18 @@ describe("Tabby SQLite FTS5 Query Layer (tabby.db)", () => {
     for (const input of nastyInputs) {
       const sanitized = sanitizeFtsQuery(input);
       // Should never crash searchIndianMedicines
-      expect(() => searchIndianMedicines(input, 5)).not.toThrow();
+      await expect(searchIndianMedicines(driver, input, 5)).resolves.toBeArray();
       expect(sanitized.includes(")")).toBe(false);
       expect(sanitized.includes("(")).toBe(false);
     }
   });
 
-  test("searchIndianMedicines('Telma 40') returns Telma 40 with pure Telmisartan 40mg Jan Aushadhi match in <10ms", () => {
+  test("searchIndianMedicines('Telma 40') returns Telma 40 with pure Telmisartan 40mg Jan Aushadhi match in <10ms", async () => {
     // Warm up SQLite page cache once, then measure live query latency
-    searchIndianMedicines("Dolo 650", 3);
+    await searchIndianMedicines(driver, "Dolo 650", 3);
 
     const t0 = performance.now();
-    const hits = searchIndianMedicines("Telma 40", 8);
+    const hits = await searchIndianMedicines(driver, "Telma 40", 8);
     const elapsedMs = performance.now() - t0;
 
     expect(hits.length).toBeGreaterThan(0);
@@ -70,44 +73,44 @@ describe("Tabby SQLite FTS5 Query Layer (tabby.db)", () => {
     expect(elapsedMs).toBeLessThan(10);
   });
 
-  test("findBestBrandMatch() accurately snaps messy Indian brand strings", () => {
-    const telma = findBestBrandMatch("Tab. Telma 40");
+  test("findBestBrandMatch() accurately snaps messy Indian brand strings", async () => {
+    const telma = await findBestBrandMatch(driver, "Tab. Telma 40");
     expect(telma).not.toBeNull();
     expect(telma!.name.toLowerCase()).toContain("telma 40");
     expect(telma!.saltComposition.toLowerCase()).toContain("telmisartan");
 
-    const glycomet = findBestBrandMatch("Glycomet-GP 2");
+    const glycomet = await findBestBrandMatch(driver, "Glycomet-GP 2");
     expect(glycomet).not.toBeNull();
     expect(glycomet!.name.toLowerCase()).toContain("glycomet-gp 2");
     expect(glycomet!.saltComposition.toLowerCase()).toContain("glimepiride");
     expect(glycomet!.saltComposition.toLowerCase()).toContain("metformin");
 
-    const panD = findBestBrandMatch("Cap. Pan-D");
+    const panD = await findBestBrandMatch(driver, "Cap. Pan-D");
     expect(panD).not.toBeNull();
     expect(panD!.name.toLowerCase()).toContain("pan-d");
     expect(panD!.saltComposition.toLowerCase()).toContain("pantoprazole");
     expect(panD!.saltComposition.toLowerCase()).toContain("domperidone");
 
-    const augmentin = findBestBrandMatch("Augmentin 625 Duo");
+    const augmentin = await findBestBrandMatch(driver, "Augmentin 625 Duo");
     expect(augmentin).not.toBeNull();
     expect(augmentin!.name.toLowerCase()).toContain("augmentin 625 duo");
     expect(augmentin!.saltComposition.toLowerCase()).toContain("amoxycillin");
 
-    const zerodolP = findBestBrandMatch("Zerodol-P");
+    const zerodolP = await findBestBrandMatch(driver, "Zerodol-P");
     expect(zerodolP).not.toBeNull();
     expect(zerodolP!.name.toLowerCase()).toContain("zerodol-p");
     expect(zerodolP!.saltComposition.toLowerCase()).toContain("aceclofenac");
     expect(zerodolP!.saltComposition.toLowerCase()).toContain("paracetamol");
   });
 
-  test("findBestJanAushadhiMatch() prefers single-molecule for 1 salt and exact combo for 2 salts", () => {
-    const pureTelmi = findBestJanAushadhiMatch([{ molecule: "Telmisartan", strengthMg: 40 }]);
+  test("findBestJanAushadhiMatch() prefers single-molecule for 1 salt and exact combo for 2 salts", async () => {
+    const pureTelmi = await findBestJanAushadhiMatch(driver, [{ molecule: "Telmisartan", strengthMg: 40 }]);
     expect(pureTelmi).not.toBeNull();
     expect(pureTelmi!.genericName.toLowerCase()).toContain("telmisartan");
     expect(pureTelmi!.genericName.toLowerCase()).toContain("40");
     expect(pureTelmi!.genericName.toLowerCase()).not.toContain(" and ");
 
-    const zerodolJa = findBestJanAushadhiMatch([
+    const zerodolJa = await findBestJanAushadhiMatch(driver, [
       { molecule: "Aceclofenac", strengthMg: 100 },
       { molecule: "Paracetamol", strengthMg: 325 },
     ]);
@@ -117,11 +120,11 @@ describe("Tabby SQLite FTS5 Query Layer (tabby.db)", () => {
     expect(zerodolJa!.mrpInr).toBeGreaterThan(0);
   });
 
-  test("checkDdinterInteraction('clopidogrel', 'ibuprofen') finds real symmetric DDInter hit in <1ms", () => {
+  test("checkDdinterInteraction('clopidogrel', 'ibuprofen') finds real symmetric DDInter hit in <1ms", async () => {
     const t0 = performance.now();
-    const hitForward = checkDdinterInteraction("clopidogrel", "ibuprofen");
+    const hitForward = await checkDdinterInteraction(driver, "clopidogrel", "ibuprofen");
     const elapsedMs = performance.now() - t0;
-    const hitReverse = checkDdinterInteraction("Ibuprofen", "Clopidogrel Bisulfate");
+    const hitReverse = await checkDdinterInteraction(driver, "Ibuprofen", "Clopidogrel Bisulfate");
 
     expect(hitForward).not.toBeNull();
     expect(["MAJOR", "MODERATE", "MINOR"]).toContain(hitForward!.severity);
@@ -132,7 +135,7 @@ describe("Tabby SQLite FTS5 Query Layer (tabby.db)", () => {
 });
 
 describe("Tabby Deterministic Clinical Engine (8 Stages)", () => {
-  test("(a) Clopidogrel + Aceclofenac MAJOR bleed, (b) Metformin + Creatinine 1.7 Drug-Lab conflict, (c) Levothyroxine + Calcium auto-shifted to Afternoon + NTI guard", () => {
+  test("(a) Clopidogrel + Aceclofenac MAJOR bleed, (b) Metformin + Creatinine 1.7 Drug-Lab conflict, (c) Levothyroxine + Calcium auto-shifted to Afternoon + NTI guard", async () => {
     const rawMedications: RawExtractedMedication[] = [
       {
         rawText: "Tab. Clopilet 75 1-0-0",
@@ -226,7 +229,8 @@ describe("Tabby Deterministic Clinical Engine (8 Stages)", () => {
       { name: "Vitamin D", value: 14.2, unit: "ng/mL" },
     ];
 
-    const result = runClinicalEngine({
+    const result = await runClinicalEngine({
+      driver,
       rawMedications,
       rawBiomarkers,
       context: DEFAULT_CONTEXT,
@@ -292,7 +296,7 @@ describe("Tabby Deterministic Clinical Engine (8 Stages)", () => {
     expect(result.overallSafetyScore).toBeLessThan(80);
   });
 
-  test("(d) Dolo 650 + Combiflam + Sinarest duplicate Paracetamol overdose alert (>= 3500mg/day triggers emergency banner)", () => {
+  test("(d) Dolo 650 + Combiflam + Sinarest duplicate Paracetamol overdose alert (>= 3500mg/day triggers emergency banner)", async () => {
     // Dolo 650 (650mg x 3 = 1950mg) + Combiflam (325mg x 2 = 650mg) + Sinarest (500mg x 2 = 1000mg) = 3,600 mg/day!
     const rawMedications: RawExtractedMedication[] = [
       {
@@ -342,7 +346,8 @@ describe("Tabby Deterministic Clinical Engine (8 Stages)", () => {
       },
     ];
 
-    const result = runClinicalEngine({
+    const result = await runClinicalEngine({
+      driver,
       rawMedications,
       rawBiomarkers: [],
       context: { ...DEFAULT_CONTEXT, sex: "female", ageBracket: "41-60" },
@@ -360,7 +365,7 @@ describe("Tabby Deterministic Clinical Engine (8 Stages)", () => {
     expect(result.emergencyTriageBanner!.toLowerCase()).toContain("paracetamol");
   });
 
-  test("(e) Confidence 0.52 is hard-locked out of pill schedule and emits NABH LASA alert", () => {
+  test("(e) Confidence 0.52 is hard-locked out of pill schedule and emits NABH LASA alert", async () => {
     const rawMedications: RawExtractedMedication[] = [
       {
         rawText: "Tab. Dao?? / Duo?? 1-0-0",
@@ -377,7 +382,8 @@ describe("Tabby Deterministic Clinical Engine (8 Stages)", () => {
       },
     ];
 
-    const result = runClinicalEngine({
+    const result = await runClinicalEngine({
+      driver,
       rawMedications,
       rawBiomarkers: [],
       context: DEFAULT_CONTEXT,
@@ -399,7 +405,7 @@ describe("Tabby Deterministic Clinical Engine (8 Stages)", () => {
     expect(lasaAlert!.evidenceSource).toBe("NABH_LASA");
   });
 
-  test("Critical lab values trigger Emergency Triage Banner & cross-marker patterns synthesize cleanly", () => {
+  test("Critical lab values trigger Emergency Triage Banner & cross-marker patterns synthesize cleanly", async () => {
     const rawBiomarkers: RawExtractedBiomarker[] = [
       { name: "Platelet Count", value: 42000, unit: "/µL" },
       { name: "SGPT (ALT)", value: 78, unit: "U/L" },
@@ -408,7 +414,8 @@ describe("Tabby Deterministic Clinical Engine (8 Stages)", () => {
       { name: "TSH", value: 8.9, unit: "µIU/mL" },
     ];
 
-    const result = runClinicalEngine({
+    const result = await runClinicalEngine({
+      driver,
       rawMedications: [],
       rawBiomarkers,
       context: DEFAULT_CONTEXT,

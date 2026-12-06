@@ -1,9 +1,8 @@
-// ============================================================================
 // TABBY — LlamaParse REST API v2 (OCRia-1.5) PDF Lab Report Parser
 // Uploads PDF via /api/v2/parse/upload (tier: "agentic", version: "latest")
 // and polls /api/v2/parse/{jobId} until completion. Returns null gracefully
 // on missing key, timeout, or API error so Claude native PDF takes over.
-// ============================================================================
+import { base64ToUint8Array, type TabbyRuntimeEnv } from "../db/driver";
 
 const LLAMAPARSE_V2_BASE = "https://api.cloud.llamaindex.ai/api/v2/parse";
 const POLL_INTERVAL_MS = 1_500;
@@ -163,9 +162,10 @@ async function uploadPdfJob(
  */
 export async function parsePdfWithLlamaParse(
   base64Pdf: string,
-  filename = "lab-report.pdf"
+  filename = "lab-report.pdf",
+  env?: TabbyRuntimeEnv
 ): Promise<string | null> {
-  const apiKey = process.env.LLAMA_CLOUD_API_KEY?.trim();
+  const apiKey = (env?.LLAMA_CLOUD_API_KEY ?? globalThis.process?.env?.LLAMA_CLOUD_API_KEY)?.trim();
   if (!apiKey) {
     return null;
   }
@@ -176,9 +176,9 @@ export async function parsePdfWithLlamaParse(
   }
 
   try {
-    const decoded = Buffer.from(cleaned, "base64");
-    const pdfBytes = new Uint8Array(new ArrayBuffer(decoded.byteLength));
-    pdfBytes.set(decoded);
+    const rawBytes = base64ToUint8Array(cleaned);
+    const pdfBytes = new Uint8Array(new ArrayBuffer(rawBytes.byteLength));
+    pdfBytes.set(rawBytes);
     if (pdfBytes.byteLength === 0) {
       return null;
     }

@@ -21,6 +21,7 @@ import {
   type ScheduleSlots,
   type SeverityLevel,
 } from "../../../../packages/shared/src";
+import type { SqlDriver } from "../db/driver";
 import {
   checkDdinterInteraction,
   findBestBrandMatch,
@@ -32,6 +33,7 @@ import {
 } from "../db/queries";
 
 export interface ClinicalEngineInput {
+  driver: SqlDriver;
   rawMedications: RawExtractedMedication[];
   rawBiomarkers: RawExtractedBiomarker[];
   context: PatientContext;
@@ -481,8 +483,9 @@ function findFdaCitationForMeds(
 /**
  * Runs all 8 deterministic clinical safety, biomarker, timing, and Jan Aushadhi cost stages.
  */
-export function runClinicalEngine(input: ClinicalEngineInput): ClinicalEngineOutput {
+export async function runClinicalEngine(input: ClinicalEngineInput): Promise<ClinicalEngineOutput> {
   const {
+    driver,
     rawMedications,
     rawBiomarkers,
     context,
@@ -503,18 +506,25 @@ export function runClinicalEngine(input: ClinicalEngineInput): ClinicalEngineOut
   // ============================================================================
   const medRecords: InternalMedRecord[] = [];
 
+  // Pre-fetch all brand matches in parallel (1 concurrent burst instead of N sequential D1 calls!)
+  const brandT0 = performance.now();
+  const brandMatches = await Promise.all(
+    rawMedications.map((raw) => {
+      const isLowConf = raw.confidence < CONFIDENCE_LOCK_THRESHOLD;
+      const looksUnreadable = /\?|\[unclear\]|illegible/i.test(raw.brandName);
+      if (isLowConf && looksUnreadable) return Promise.resolve<BrandMatchResult | null>(null);
+      return findBestBrandMatch(driver, raw.brandName || raw.rawText);
+    })
+  );
+  if (rawMedications.length > 0) {
+    dbQueryMsTotal += performance.now() - brandT0;
+  }
+
   for (let i = 0; i < rawMedications.length; i++) {
     const raw = rawMedications[i];
     const medId = `med-${i + 1}`;
     const isLowConfidence = raw.confidence < CONFIDENCE_LOCK_THRESHOLD;
-    const looksUnreadable = /\?|\[unclear\]|illegible/i.test(raw.brandName);
-
-    let dbMatch: BrandMatchResult | null = null;
-    if (!(isLowConfidence && looksUnreadable)) {
-      const t0 = performance.now();
-      dbMatch = findBestBrandMatch(raw.brandName || raw.rawText);
-      dbQueryMsTotal += performance.now() - t0;
-    }
+    const dbMatch: BrandMatchResult | null = brandMatches[i] ?? null;
 
     // Parse active salts from DB match (preferring canonical DB salt composition when matched)
     const dbParsedSalts = dbMatch?.saltComposition
@@ -957,20 +967,31 @@ export function runClinicalEngine(input: ClinicalEngineInput): ClinicalEngineOut
         }
       }
 
-      // 4B. Live 137,511-Pair DDInter SQLite Database Screening
+      // 4B. Live 137,511-Pair DDInter Database Screening (batched concurrently for zero D1 lag!)
       let pairMatchedByDdinter = false;
+      const candidateSaltPairs: Array<{ saltA: ActiveSalt; saltB: ActiveSalt; keyA: string; keyB: string }> = [];
       for (const saltA of recA.med.salts) {
         for (const saltB of recB.med.salts) {
           ddiPairsChecked++;
           const keyA = getCanonicalKey(saltA.molecule);
           const keyB = getCanonicalKey(saltB.molecule);
-          if (!keyA || !keyB || keyA === keyB) continue;
+          if (!keyA || !keyB || keyA === keyB || pairMatchedByCurated) continue;
+          candidateSaltPairs.push({ saltA, saltB, keyA, keyB });
+        }
+      }
 
-          if (pairMatchedByCurated) continue;
+      if (candidateSaltPairs.length > 0) {
+        const t0 = performance.now();
+        const ddiHits = await Promise.all(
+          candidateSaltPairs.map(({ saltA, saltB }) =>
+            checkDdinterInteraction(driver, saltA.molecule, saltB.molecule)
+          )
+        );
+        dbQueryMsTotal += performance.now() - t0;
 
-          const t0 = performance.now();
-          const ddiHit = checkDdinterInteraction(saltA.molecule, saltB.molecule);
-          dbQueryMsTotal += performance.now() - t0;
+        for (let pIdx = 0; pIdx < candidateSaltPairs.length; pIdx++) {
+          const { saltA, saltB, keyA, keyB } = candidateSaltPairs[pIdx];
+          const ddiHit = ddiHits[pIdx];
 
           if (ddiHit && (ddiHit.severity === "MAJOR" || ddiHit.severity === "MODERATE")) {
             const saltPairKey = `${pairId}::ddi::${[keyA, keyB].sort().join("+")}`;
@@ -1321,7 +1342,8 @@ export function runClinicalEngine(input: ClinicalEngineInput): ClinicalEngineOut
     }
 
     const t0 = performance.now();
-    const jaMatch = findBestJanAushadhiMatch(
+    const jaMatch = await findBestJanAushadhiMatch(
+      driver,
       med.salts.map((s) => ({ molecule: s.molecule, strengthMg: s.strengthMg, unit: s.unit })),
       med.brandName
     );

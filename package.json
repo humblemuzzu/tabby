@@ -8,11 +8,20 @@
   ],
   "scripts": {
     "ingest": "bun run scripts/ingest-db.ts",
+    "d1:export": "bun run scripts/export-d1.ts",
+    "d1:export:full": "bun run scripts/export-d1.ts --full",
     "dev:api": "bun --watch apps/api/src/index.ts",
     "dev:web": "bun run --cwd apps/web dev",
     "dev": "bun run scripts/dev.ts",
     "build": "bun run --cwd apps/web build",
+    "cf:dev": "bun run build && bunx wrangler dev",
+    "cf:dry-run": "bun run build && bunx wrangler deploy --dry-run",
+    "cf:deploy": "bun run build && bunx wrangler deploy",
     "typecheck": "bunx tsc --noEmit -p apps/api/tsconfig.json && bunx tsc --noEmit -p apps/web/tsconfig.json",
     "test": "bun test apps/api"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "wrangler": "^4.171.0"
   }
 }
