@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.vite/
+.env
+.env.local
+.env.*.local
+data/raw/
+data/*.db
+data/*.db-shm
+data/*.db-wal
+.DS_Store
+*.log
